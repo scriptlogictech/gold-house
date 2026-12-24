@@ -14,39 +14,8 @@ import {
   Filter,
 } from "lucide-react";
 import "./Staff.css";
+import { useRecords, RecordStatus, errorMessage } from "../../services/crmRecords";
 
-const initialStaff = [
-  {
-    id: 1,
-    name: "Amit Sharma",
-    email: "amit@example.com",
-    phone: "9876543210",
-    role: "Manager",
-    department: "Store Operations",
-    status: "Active",
-    joined: "2026-01-12",
-  },
-  {
-    id: 2,
-    name: "Priya Singh",
-    email: "priya@example.com",
-    phone: "9876543211",
-    role: "Sales Staff",
-    department: "Sales",
-    status: "Active",
-    joined: "2026-02-05",
-  },
-  {
-    id: 3,
-    name: "Rahul Kumar",
-    email: "rahul@example.com",
-    phone: "9876543212",
-    role: "Accountant",
-    department: "Accounts",
-    status: "Inactive",
-    joined: "2025-11-18",
-  },
-];
 
 const roles = [
   "Admin",
@@ -57,6 +26,7 @@ const roles = [
 ];
 
 const emptyForm = {
+  password: "",
   name: "",
   email: "",
   phone: "",
@@ -67,7 +37,8 @@ const emptyForm = {
 };
 
 export default function Staff() {
-  const [staff, setStaff] = useState(initialStaff);
+  const {records:staff, loading:recordsLoading, error:recordsError, reload, save} = useRecords("staff", false);
+  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -126,6 +97,7 @@ export default function Staff() {
 
   function openEdit(person) {
     setForm({
+      password: "",
       name: person.name,
       email: person.email,
       phone: person.phone,
@@ -143,7 +115,7 @@ export default function Staff() {
     setModal({ type: "view", person });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
@@ -151,7 +123,7 @@ export default function Staff() {
     const email = form.email.trim().toLowerCase();
     const phone = form.phone.trim();
 
-    if (!name || !email || !phone || !form.department.trim()) {
+    if (!name || !email || (!editingId && !phone) || (!editingId && !form.department.trim())) {
       setError("Please fill in all required fields.");
       return;
     }
@@ -161,7 +133,7 @@ export default function Staff() {
       return;
     }
 
-    if (!/^[6-9]\d{9}$/.test(phone)) {
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) {
       setError("Enter a valid 10-digit Indian mobile number.");
       return;
     }
@@ -169,7 +141,7 @@ export default function Staff() {
     const duplicate = staff.some(
       (person) =>
         person.id !== editingId &&
-        (person.email.toLowerCase() === email || person.phone === phone)
+        (person.email.toLowerCase() === email || (phone && person.phone === phone))
     );
 
     if (duplicate) {
@@ -185,33 +157,19 @@ export default function Staff() {
       department: form.department.trim(),
     };
 
-    if (editingId !== null) {
-      setStaff((previous) =>
-        previous.map((person) =>
-          person.id === editingId ? { ...person, ...record } : person
-        )
-      );
-    } else {
-      setStaff((previous) => [
-        ...previous,
-        { id: Date.now(), ...record },
-      ]);
-    }
-
-    setModal(null);
+    if (!editingId && (!form.password || form.password.length<12)) {setError("Use a password of at least 12 characters.");return;}
+    if(saving)return;
+    setSaving(true);
+    try{await save(editingId,record);setModal(null);}catch(e){setError(errorMessage(e));}
+    finally{setSaving(false);}
   }
 
-  function toggleStatus(person) {
-    setStaff((previous) =>
-      previous.map((item) =>
-        item.id === person.id
-          ? {
-              ...item,
-              status: item.status === "Active" ? "Inactive" : "Active",
-            }
-          : item
-      )
-    );
+  async function toggleStatus(person) {
+    if(saving)return;
+    setSaving(true);setError("");
+    try{await save(person.id,{...person,status:person.status==="Active"?"Inactive":"Active"});}
+    catch(e){setError(errorMessage(e));}
+    finally{setSaving(false);}
   }
 
   function exportCsv() {
@@ -236,7 +194,7 @@ export default function Staff() {
     ]);
 
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const csv = [headers, ...rows]
       .map((row) => row.map(escapeCsv).join(","))
@@ -256,11 +214,13 @@ export default function Staff() {
 
   return (
     <div className="staff-page">
+      <RecordStatus loading={recordsLoading} error={recordsError} reload={reload} />
+      {error && !modal && <p role="alert" style={{color:"#a12636"}}>{error}</p>}
       <div className="staff-page-heading">
         <div>
           <span className="staff-eyebrow">TEAM ADMINISTRATION</span>
           <h1>Staff & Roles</h1>
-          <p>Manage staff records and assign their workspace roles.</p>
+          <p>Manage login accounts. Admin has full access; other job roles use staff permissions.</p>
         </div>
 
         <div className="staff-heading-actions">
@@ -612,9 +572,15 @@ export default function Staff() {
                 </label>
 
                 <label>
-                  Mobile number *
+                  {editingId ? "New password (optional)" : "Password *"}
+                  <input type="password" autoComplete="new-password" minLength={12} maxLength={72}
+                    required={!editingId} value={form.password||""} onChange={e=>setForm({...form,password:e.target.value})} />
+                </label>
+
+                <label>
+                  Mobile number
                   <input
-                    required
+                    required={!editingId}
                     inputMode="numeric"
                     maxLength={10}
                     value={form.phone}
@@ -645,9 +611,9 @@ export default function Staff() {
                 </label>
 
                 <label>
-                  Department *
+                  Department
                   <input
-                    required
+                    required={!editingId}
                     value={form.department}
                     onChange={(event) =>
                       setForm({ ...form, department: event.target.value })
@@ -691,7 +657,7 @@ export default function Staff() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="staff-btn staff-btn-primary">
+                <button type="submit" disabled={saving} className="staff-btn staff-btn-primary">
                   {editingId !== null ? "Save changes" : "Add staff"}
                 </button>
               </div>

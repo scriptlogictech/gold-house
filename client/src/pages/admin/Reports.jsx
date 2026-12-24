@@ -16,126 +16,9 @@ import {
   FileText,
 } from "lucide-react";
 import "./Reports.css";
+import {useRecords,RecordStatus} from "../../services/crmRecords";
 
-const monthlyData = [
-  { month: "May", customers: 18, invoices: 32, collections: 185000 },
-  { month: "Jun", customers: 25, invoices: 41, collections: 240000 },
-  { month: "Jul", customers: 22, invoices: 38, collections: 215000 },
-  { month: "Aug", customers: 31, invoices: 48, collections: 295000 },
-  { month: "Sep", customers: 28, invoices: 45, collections: 275000 },
-  { month: "Oct", customers: 36, invoices: 56, collections: 340000 },
-];
 
-const reportRecords = [
-  {
-    id: "RPT-001",
-    date: "2026-10-20",
-    category: "Customer",
-    description: "New customer registration",
-    customer: "Priya Sharma",
-    amount: 0,
-    status: "Completed",
-  },
-  {
-    id: "RPT-002",
-    date: "2026-10-19",
-    category: "Invoice",
-    description: "Invoice payment recorded",
-    customer: "Rahul Verma",
-    amount: 25000,
-    status: "Completed",
-  },
-  {
-    id: "RPT-003",
-    date: "2026-10-18",
-    category: "Referral",
-    description: "Customer referral received",
-    customer: "Kavita Devi",
-    amount: 0,
-    status: "Pending",
-  },
-  {
-    id: "RPT-004",
-    date: "2026-10-17",
-    category: "Rewards",
-    description: "Reward points redeemed",
-    customer: "Ananya Singh",
-    amount: 500,
-    status: "Completed",
-  },
-  {
-    id: "RPT-005",
-    date: "2026-10-16",
-    category: "Membership",
-    description: "Gold Elite membership created",
-    customer: "Amit Kumar",
-    amount: 0,
-    status: "Completed",
-  },
-  {
-    id: "RPT-006",
-    date: "2026-10-15",
-    category: "Invoice",
-    description: "Invoice awaiting payment",
-    customer: "Neha Kumari",
-    amount: 12000,
-    status: "Pending",
-  },
-  {
-    id: "RPT-007",
-    date: "2026-10-12",
-    category: "Customer",
-    description: "New customer registration",
-    customer: "Pooja Gupta",
-    amount: 0,
-    status: "Completed",
-  },
-  {
-    id: "RPT-008",
-    date: "2026-10-10",
-    category: "Referral",
-    description: "Referral converted",
-    customer: "Rohit Raj",
-    amount: 0,
-    status: "Completed",
-  },
-  {
-    id: "RPT-009",
-    date: "2026-10-08",
-    category: "Invoice",
-    description: "Partial invoice payment",
-    customer: "Kavita Devi",
-    amount: 18000,
-    status: "Pending",
-  },
-  {
-    id: "RPT-010",
-    date: "2026-10-05",
-    category: "Rewards",
-    description: "Reward points earned",
-    customer: "Priya Sharma",
-    amount: 250,
-    status: "Completed",
-  },
-  {
-    id: "RPT-011",
-    date: "2026-09-28",
-    category: "Membership",
-    description: "Membership renewed",
-    customer: "Rahul Verma",
-    amount: 0,
-    status: "Completed",
-  },
-  {
-    id: "RPT-012",
-    date: "2026-09-20",
-    category: "Invoice",
-    description: "Invoice payment recorded",
-    customer: "Ananya Singh",
-    amount: 32000,
-    status: "Completed",
-  },
-];
 
 const reportCategories = [
   "All",
@@ -198,6 +81,7 @@ const categoryIcon = (category) => {
 };
 
 export default function Reports() {
+  const {records:reportRecords,loading:recordsLoading,error:recordsError,reload}=useRecords("reports");
   const initialRange = useMemo(() => getInitialRange(), []);
 
   const [dateFrom, setDateFrom] = useState(initialRange.from);
@@ -240,7 +124,7 @@ export default function Reports() {
         );
       })
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [dateFrom, dateTo, activeCategory, statusFilter, search]);
+  }, [dateFrom, dateTo, activeCategory, statusFilter, search,reportRecords]);
 
   const stats = useMemo(() => {
     const invoiceRecords = filteredRecords.filter(
@@ -260,7 +144,7 @@ export default function Reports() {
       customers: filteredRecords.filter(
         (item) => item.category === "Customer"
       ).length,
-      invoices: invoiceRecords.length,
+      invoices: invoiceRecords.filter(i=>i.description.startsWith("Invoice ")).length,
       collections,
       outstanding,
       referrals: filteredRecords.filter(
@@ -289,17 +173,17 @@ export default function Reports() {
   );
 
   const chartData = useMemo(() => {
-    const selected = monthlyData.map((item) => ({ ...item }));
-
-    if (period === "last3") return selected.slice(-3);
-    if (period === "last6") return selected;
-
-    if (period === "thisMonth") {
-      return selected.slice(-1);
+    const groups=new Map();
+    for(const row of filteredRecords){
+      const key=row.date.slice(0,7);
+      if(!groups.has(key))groups.set(key,{month:new Date(key+"-01T00:00:00").toLocaleDateString("en-IN",{month:"short",year:"2-digit"}),customers:0,invoices:0,collections:0});
+      const m=groups.get(key);
+      if(row.category==="Customer")m.customers++;
+      if(row.category==="Invoice"&&row.description.startsWith("Invoice "))m.invoices++;
+      if(row.category==="Invoice"&&row.status==="Completed")m.collections+=row.amount;
     }
-
-    return selected;
-  }, [period]);
+    return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([,group])=>group);
+  }, [filteredRecords]);
 
   const maxCollections = Math.max(
     ...chartData.map((item) => item.collections),
@@ -361,12 +245,12 @@ export default function Reports() {
       "Category",
       "Description",
       "Customer",
-      "Amount INR",
+      "Amount (INR or reward points)",
       "Status",
     ];
 
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const rows = filteredRecords.map((item) => [
       item.id,
@@ -396,6 +280,7 @@ export default function Reports() {
 
   return (
     <div className="reports-page">
+      <RecordStatus loading={recordsLoading} error={recordsError} reload={reload} />
       <div className="reports-heading">
         <div>
           <span className="reports-eyebrow">BUSINESS INTELLIGENCE</span>
@@ -573,7 +458,7 @@ export default function Reports() {
                     className="report-bar"
                     style={{
                       height: `${Math.max(
-                        5,
+                        0,
                         (item.collections / maxCollections) * 100
                       )}%`,
                     }}
@@ -586,8 +471,7 @@ export default function Reports() {
           </div>
 
           <p className="report-chart-note">
-            Sample chart data only. Connect the invoice collection records to
-            show actual business figures.
+            Net collections reflect recorded payments less approved refunds in the selected period.
           </p>
         </section>
 
@@ -720,7 +604,7 @@ export default function Reports() {
                   </td>
                   <td><span className="report-customer-name">{item.customer}</span></td>
                   <td>
-                    {item.amount > 0 ? (
+                    {item.amount !== 0 ? (
                       <strong className="report-amount">
                         {item.category === "Rewards"
                           ? `${item.amount.toLocaleString("en-IN")} points`

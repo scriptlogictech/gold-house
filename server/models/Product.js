@@ -48,6 +48,7 @@ const productSchema = new mongoose.Schema(
         message: "Provide up to 12 valid image URLs.",
       },
     },
+    brand: { type: String, trim: true, maxlength: 100, default: "" },
     metal: {
       type: String,
       trim: true,

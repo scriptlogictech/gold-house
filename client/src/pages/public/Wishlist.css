@@ -1,0 +1,8 @@
+.wishlist-heading{text-align:center;padding:55px 16px 25px;color:#681f30}
+.wishlist-heading svg{margin:auto}
+.wishlist-heading h1{font:400 clamp(2.2rem,5vw,4rem) Georgia,serif;margin:12px 0}
+.wishlist-heading p{color:#6d615b}
+.wishlist-body{width:min(1200px,92%);margin:auto;padding:30px 0 70px}
+.wishlist-save{display:inline-flex;gap:8px;align-items:center;border:1px solid #b89a80;background:transparent;color:#681f30;border-radius:4px;padding:9px 12px;cursor:pointer;margin-top:12px}
+.wishlist-save:hover,.wishlist-save[aria-pressed=true]{background:#f4e5df}
+.wishlist-nav{display:inline-flex;align-items:center;gap:7px;color:inherit}

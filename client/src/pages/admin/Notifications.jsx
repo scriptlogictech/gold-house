@@ -21,119 +21,9 @@ import {
   Inbox,
 } from "lucide-react";
 import "./Notifications.css";
+import api from "../../services/crmApi";
+import { useRecords, RecordStatus, errorMessage } from "../../services/crmRecords";
 
-const initialNotifications = [
-  {
-    id: "NOT-1001",
-    title: "Membership expiring soon",
-    message:
-      "Priya Sharma's Gold Elite membership is approaching its expiry date. Contact the customer about renewal.",
-    category: "Membership",
-    priority: "High",
-    customer: "Priya Sharma",
-    createdAt: "2026-10-20T10:30:00",
-    read: false,
-  },
-  {
-    id: "NOT-1002",
-    title: "Customer follow-up pending",
-    message:
-      "Follow up with Rahul Verma regarding his recent jewellery enquiry.",
-    category: "Follow-up",
-    priority: "High",
-    customer: "Rahul Verma",
-    createdAt: "2026-10-20T09:15:00",
-    read: false,
-  },
-  {
-    id: "NOT-1003",
-    title: "Reward points updated",
-    message:
-      "A reward transaction was recorded for Ananya Singh. Review the reward ledger if required.",
-    category: "Rewards",
-    priority: "Medium",
-    customer: "Ananya Singh",
-    createdAt: "2026-10-19T16:45:00",
-    read: false,
-  },
-  {
-    id: "NOT-1004",
-    title: "Invoice payment reminder",
-    message:
-      "Invoice INV-2026-004 requires a payment follow-up. Check the outstanding balance with the customer.",
-    category: "Invoice",
-    priority: "High",
-    customer: "Neha Kumari",
-    createdAt: "2026-10-19T14:20:00",
-    read: true,
-  },
-  {
-    id: "NOT-1005",
-    title: "New referral recorded",
-    message:
-      "A new customer referral has been recorded. Review the referral record and its current status.",
-    category: "Referral",
-    priority: "Medium",
-    customer: "Kavita Devi",
-    createdAt: "2026-10-19T11:00:00",
-    read: false,
-  },
-  {
-    id: "NOT-1006",
-    title: "Membership renewal required",
-    message:
-      "A customer's membership has expired. Review the customer record and follow up about renewal.",
-    category: "Membership",
-    priority: "Medium",
-    customer: "Rohit Raj",
-    createdAt: "2026-10-18T12:10:00",
-    read: true,
-  },
-  {
-    id: "NOT-1007",
-    title: "Customer enquiry received",
-    message:
-      "A new jewellery enquiry needs to be reviewed and assigned to the appropriate staff member.",
-    category: "Follow-up",
-    priority: "Low",
-    customer: "Pooja Gupta",
-    createdAt: "2026-10-18T10:05:00",
-    read: true,
-  },
-  {
-    id: "NOT-1008",
-    title: "Referral status needs review",
-    message:
-      "Check the progress of an outstanding referral and update its status after verification.",
-    category: "Referral",
-    priority: "Low",
-    customer: "Amit Kumar",
-    createdAt: "2026-10-17T15:30:00",
-    read: true,
-  },
-  {
-    id: "NOT-1009",
-    title: "Reward redemption recorded",
-    message:
-      "A reward redemption was recorded. Verify the transaction details in the rewards module.",
-    category: "Rewards",
-    priority: "Low",
-    customer: "Ananya Singh",
-    createdAt: "2026-10-17T11:25:00",
-    read: true,
-  },
-  {
-    id: "NOT-1010",
-    title: "Invoice follow-up pending",
-    message:
-      "Review an outstanding invoice and contact the customer about the pending amount.",
-    category: "Invoice",
-    priority: "Medium",
-    customer: "Rahul Verma",
-    createdAt: "2026-10-16T13:40:00",
-    read: true,
-  },
-];
 
 const categories = [
   "All",
@@ -201,7 +91,7 @@ const categoryIcon = (category) => {
 };
 
 export default function Notifications() {
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const {records:notifications, setRecords:setNotifications, loading:recordsLoading, error:recordsError, reload, save} = useRecords("notifications", false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [readFilter, setReadFilter] = useState("All");
@@ -306,60 +196,30 @@ export default function Notifications() {
     setPage(1);
   };
 
-  const markAsRead = (id) => {
-    setNotifications((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, read: true } : item
-      )
-    );
-
-    setSelectedNotification((previous) =>
-      previous?.id === id ? { ...previous, read: true } : previous
-    );
+  const [actionError,setActionError]=useState("");
+  const changeRead=async(id,read)=>{
+    try{setActionError("");const row=await save(id,{read});
+      setSelectedNotification(prev=>prev?.id===id?row:prev);window.dispatchEvent(new Event("crm-notifications-changed"));
+    }catch(e){setActionError(errorMessage(e));}
   };
-
-  const toggleReadStatus = (id) => {
-    setNotifications((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, read: !item.read } : item
-      )
-    );
-
-    setSelectedNotification((previous) =>
-      previous?.id === id ? { ...previous, read: !previous.read } : previous
-    );
+  const markAsRead=id=>changeRead(id,true);
+  const toggleReadStatus=id=>changeRead(id,!notifications.find(n=>n.id===id)?.read);
+  const markAllAsRead=async()=>{
+    try{setActionError("");await api.patch("/crm/notifications/read-all");
+      setNotifications(prev=>prev.map(n=>({...n,read:true})));
+      setSelectedNotification(prev=>prev?{...prev,read:true}:prev);window.dispatchEvent(new Event("crm-notifications-changed"));
+    }catch(e){setActionError(errorMessage(e));}
   };
-
-  const markAllAsRead = () => {
-    setNotifications((previous) =>
-      previous.map((item) => ({ ...item, read: true }))
-    );
-
-    setSelectedNotification((previous) =>
-      previous ? { ...previous, read: true } : previous
-    );
+  const openDetails=notification=>{
+    setSelectedNotification(notification);setShowDetails(true);
+    if(!notification.read)markAsRead(notification.id);
   };
-
-  const openDetails = (notification) => {
-    setSelectedNotification(notification);
-    setShowDetails(true);
-
-    if (!notification.read) {
-      markAsRead(notification.id);
-    }
-  };
-
-  const deleteNotification = (id) => {
-    setNotifications((previous) =>
-      previous.filter((item) => item.id !== id)
-    );
-
-    if (selectedNotification?.id === id) {
-      setSelectedNotification(null);
-      setShowDetails(false);
-    }
-
-    setConfirmDelete(null);
+  const deleteNotification=async id=>{
+    try{setActionError("");await api.delete("/crm/notifications/"+id);
+      setNotifications(prev=>prev.filter(n=>n.id!==id));
+      if(selectedNotification?.id===id){setSelectedNotification(null);setShowDetails(false);}
+      setConfirmDelete(null);window.dispatchEvent(new Event("crm-notifications-changed"));
+    }catch(e){setActionError(errorMessage(e));}
   };
 
   const exportCsv = () => {
@@ -375,7 +235,7 @@ export default function Notifications() {
     ];
 
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const rows = filteredNotifications.map((item) => [
       item.id,
@@ -406,6 +266,8 @@ export default function Notifications() {
 
   return (
     <div className="notifications-page">
+      {actionError && <p role="alert" style={{color:"#a12636"}}>{actionError}</p>}
+      <RecordStatus loading={recordsLoading} error={recordsError} reload={reload} />
       <div className="notifications-heading">
         <div>
           <span className="notifications-eyebrow">CRM COMMUNICATION CENTRE</span>
@@ -799,7 +661,7 @@ export default function Notifications() {
             <h2>Delete notification?</h2>
             <p>
               This notification will be removed from the current list. This
-              action cannot be undone in this demo.
+              action cannot be undone.
             </p>
             <div className="notification-modal-footer">
               <button

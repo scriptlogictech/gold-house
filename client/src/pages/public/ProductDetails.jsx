@@ -1,146 +1,47 @@
 
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
+  Heart,
   MessageCircle,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import "./ProductDetails.css";
-
-const products = [
-  {
-    id: "gold-001",
-    name: "Classic Gold Earrings",
-    category: "Gold",
-    description:
-      "Timeless jewellery inspiration for everyday elegance and meaningful occasions.",
-    image:
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask our showroom team about this design.",
-  },
-  {
-    id: "gold-002",
-    name: "Traditional Gold Jewellery",
-    category: "Gold",
-    description:
-      "Traditional-style jewellery inspiration for celebrations, gifting and special moments.",
-    image:
-      "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask our showroom team about this design.",
-  },
-  {
-    id: "diamond-001",
-    name: "Diamond-Inspired Earrings",
-    category: "Diamond",
-    description:
-      "An elegant jewellery style to inspire your next special-occasion look.",
-    image:
-      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask our showroom team about this design.",
-  },
-  {
-    id: "diamond-002",
-    name: "Statement Jewellery",
-    category: "Diamond",
-    description:
-      "Statement-style jewellery inspiration for celebrations and memorable occasions.",
-    image:
-      "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask our showroom team about this design.",
-  },
-  {
-    id: "silver-001",
-    name: "Silver Accessories",
-    category: "Silver",
-    description:
-      "Versatile silver-style jewellery inspiration for a variety of personal styles.",
-    image:
-      "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask our showroom team about this design.",
-  },
-  {
-    id: "silver-002",
-    name: "Everyday Silver Style",
-    category: "Silver",
-    description:
-      "Simple jewellery inspiration for everyday outfits and thoughtful gifts.",
-    image:
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask our showroom team about this design.",
-  },
-  {
-    id: "nkm-001",
-    name: "Floral Gold Nosepin",
-    category: "NKM Nosepins",
-    brand: "NKM Nosepins",
-    description:
-      "A delicate floral-inspired nosepin style, presented as a temporary product example.",
-    image:
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask Gold House DSS about NKM Nosepins availability.",
-  },
-  {
-    id: "nkm-002",
-    name: "Classic Gold Nose Stud",
-    category: "NKM Nosepins",
-    brand: "NKM Nosepins",
-    description:
-      "A subtle nose stud style, shown as temporary inspiration until official NKM photos are added.",
-    image:
-      "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=85",
-    gallery: [
-      "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=85",
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85",
-    ],
-    note: "Ask Gold House DSS about NKM Nosepins availability.",
-  },
-];
+import "./Wishlist.css";
+import {getPublicProductBySlug} from "../../services/productService";
+import useWishlist from "../../hooks/useWishlist";
 
 export default function ProductDetails() {
   const { id } = useParams();
-  const product = products.find((item) => item.id === id);
-  const [activeImage, setActiveImage] = useState(0);
+  const [product,setProduct]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const {toggle,isSaved}=useWishlist();
+  const [activeImage,setActiveImage]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    setLoading(true);setError("");setProduct(null);setActiveImage(0);
+    getPublicProductBySlug(id).then(result=>{
+      if(active)setProduct(result.data);
+    }).catch(e=>{if(active && e.response?.status!==404)setError("Unable to load the design. Please try again.");})
+    .finally(()=>{if(active)setLoading(false)});
+    return()=>{active=false};
+  },[id]);
 
+
+  if(loading) return <main className="pd-page"><section className="pd-not-found"><p role="status">Loading design…</p></section></main>;
   if (!product) {
     return (
       <main className="pd-page">
         <section className="pd-not-found">
           <Sparkles size={30} />
           <span className="pd-eyebrow">GOLD HOUSE DSS</span>
-          <h1>Design not found.</h1>
+          <h1>{error || "Design not found."}</h1>
           <p>
             This design may have moved, or the link may be incorrect.
             Explore our collections to find another style.
@@ -153,18 +54,14 @@ export default function ProductDetails() {
     );
   }
 
-  const images = product.gallery?.length
-    ? product.gallery
-    : [product.image];
-
-  const selectedImage = images[activeImage] || product.image;
+  const images = product.images?.length ? product.images : ["/images/GH_logo_transparentx.png"];
+  const selectedImage = images[activeImage] || images[0];
 
   const enquiryMessage = encodeURIComponent(
     `Hello Gold House DSS, I would like to enquire about "${product.name}" (${product.category}). Please share the available details and price.`
   );
 
-  // Replace this placeholder with the showroom's confirmed WhatsApp number.
-  const whatsappNumber = "";
+  const whatsappNumber = "919708764000";
 
   const whatsappUrl = whatsappNumber
     ? `https://wa.me/${whatsappNumber}?text=${enquiryMessage}`
@@ -223,7 +120,7 @@ export default function ProductDetails() {
           </div>
 
           <p className="pd-image-disclaimer">
-            Illustrative sample images. Actual product appearance may differ.
+            {product.images?.length ? "Confirm availability with our showroom." : "Product photographs are not available."}
           </p>
         </div>
 
@@ -252,8 +149,7 @@ export default function ProductDetails() {
             <div>
               <strong>Design details</strong>
               <p>
-                Contact our showroom team to confirm the actual design,
-                material, specifications and availability.
+                {[product.metal,product.purity].filter(Boolean).join(" · ") || "Contact our showroom to confirm material and purity."}
               </p>
             </div>
           </div>
@@ -263,15 +159,16 @@ export default function ProductDetails() {
             <div>
               <strong>Product information</strong>
               <p>
-                Price, purity, weight and other specifications have not
-                been verified for this sample listing.
+                {[product.grossWeight!=null ? "Gross weight: "+product.grossWeight+" g":null,product.netWeight!=null ? "Net weight: "+product.netWeight+" g":null].filter(Boolean).join(" · ") || "Ask the showroom for weight and pricing."}
               </p>
             </div>
           </div>
 
           <div className="pd-info-divider" />
 
-          <p className="pd-product-note">{product.note}</p>
+          <p className="pd-product-note">Enquire for current pricing and availability.</p>
+          <button type="button" className="wishlist-save" aria-pressed={isSaved(product.slug)} onClick={()=>toggle(product)}><Heart size={17}/>{isSaved(product.slug)?"Saved to wishlist":"Save to wishlist"}</button>
+          <Link to="/wishlist" className="pd-text-link">View wishlist</Link>
 
           {whatsappUrl ? (
             <a

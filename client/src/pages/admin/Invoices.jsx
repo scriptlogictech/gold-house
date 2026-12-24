@@ -16,12 +16,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import "./Invoices.css";
-
-// Set VITE_API_URL to your backend API root, for example:
-// VITE_API_URL=http://localhost:5000/api/v1
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1"
-).replace(/\/+$/, "");
+import {InvoiceImport,InvoiceFinance} from "./InvoiceWorkflows";
+import {fetchAll} from "../../services/crmRecords";
+import api from "../../services/crmApi";
 
 const formatCurrency = (rupees) =>
   new Intl.NumberFormat("en-IN", {
@@ -39,16 +36,6 @@ const formatDate = (value) => {
     month: "short",
     year: "numeric",
   });
-};
-
-const unwrapList = (payload) => {
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.data)) return payload.data;
-  if (Array.isArray(payload?.invoices)) return payload.invoices;
-  if (Array.isArray(payload?.customers)) return payload.customers;
-  if (Array.isArray(payload?.data?.invoices)) return payload.data.invoices;
-  if (Array.isArray(payload?.data?.customers)) return payload.data.customers;
-  return [];
 };
 
 const getId = (value) =>
@@ -94,6 +81,7 @@ export default function Invoices() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const [viewingInvoice, setViewingInvoice] = useState(null);
+  const [showImport,setShowImport]=useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -104,40 +92,8 @@ export default function Invoices() {
     setError("");
 
     try {
-      const [invoiceResponse, customerResponse] = await Promise.all([
-        fetch(`${API_BASE_URL}/invoices?limit=1000&page=1`, {
-          method: "GET",
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        }),
-        fetch(`${API_BASE_URL}/customers?limit=1000&page=1`, {
-          method: "GET",
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        }),
-      ]);
-
-      const invoicePayload = await invoiceResponse.json().catch(() => ({}));
-      const customerPayload = await customerResponse.json().catch(() => ({}));
-
-      if (!invoiceResponse.ok) {
-        throw new Error(
-          invoicePayload.message ||
-            invoicePayload.error ||
-            `Unable to load invoices (${invoiceResponse.status}).`
-        );
-      }
-
-      if (!customerResponse.ok) {
-        throw new Error(
-          customerPayload.message ||
-            customerPayload.error ||
-            `Unable to load customers (${customerResponse.status}).`
-        );
-      }
-
-      setInvoices(unwrapList(invoicePayload));
-      setCustomers(unwrapList(customerPayload));
+      const [invoiceRows, customerRows]=await Promise.all([fetchAll("/invoices"),fetchAll("/customers")]);
+      setInvoices(invoiceRows);setCustomers(customerRows);
     } catch (requestError) {
       setError(
         requestError.message ||
@@ -238,7 +194,7 @@ export default function Invoices() {
 
   const exportCsv = () => {
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const rows = [
       [
@@ -311,14 +267,14 @@ export default function Invoices() {
           <h1>Invoice Management</h1>
           <p>Review imported invoices and purchase records from the database.</p>
         </div>
-        <button
+        <div className="invoice-action-row"><button className="invoices-outline-btn" onClick={()=>setShowImport(true)}>Add / import invoices</button><button
           className="invoices-outline-btn"
           onClick={() => loadData({ isRefresh: true })}
           disabled={loading || refreshing}
         >
           <RefreshCw size={16} className={refreshing ? "invoices-spinning" : ""} />
           {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+        </button></div>
       </div>
 
       <div className="invoices-stats-grid">
@@ -653,6 +609,7 @@ export default function Invoices() {
         </div>
       </section>
 
+      {showImport && <InvoiceImport customers={customers} onClose={()=>setShowImport(false)} onComplete={()=>loadData({isRefresh:true})} />}
       {viewingInvoice && (
         <div
           className="invoices-modal-backdrop"
@@ -779,11 +736,11 @@ export default function Invoices() {
                 </div>
               </div>
 
-              <p className="invoices-demo-note">
-                Payment collected, payment method, and balance due are not
-                available in the current invoice API model. They are not
-                estimated or shown as sample values.
-              </p>
+              <InvoiceFinance invoice={viewingInvoice} onChanged={async()=>{
+                const response=await api.get("/invoices/"+getId(viewingInvoice));
+                setViewingInvoice(response.data.data);await loadData({isRefresh:true});
+              }} />
+
             </div>
 
             <div className="invoices-modal-footer">

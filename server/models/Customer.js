@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const customerSchema = new mongoose.Schema(
   {
     // Unique ID from your existing billing software
+    rewardRevision: { type: Number, default: 0, select: false },
     externalCustomerId: {
       type: String,
       trim: true,

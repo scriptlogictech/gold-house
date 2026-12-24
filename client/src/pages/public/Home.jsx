@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect,useMemo, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import "./Home.css";
+import {getPublicProducts} from "../../services/productService";
 
 import Heroimg from "/images/Hero.jpg";
 
@@ -130,18 +131,25 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [liveDesigns,setLiveDesigns]=useState([]);
+  useEffect(()=>{
+    let active=true;
+    getPublicProducts({featured:true,limit:6}).then(r=>{if(active)setLiveDesigns((r.data||[]).map((p,i)=>({...p,number:String(i+1).padStart(2,"0"),image:p.images?.[0]||"/images/GH_logo_transparentx.png"})))}).catch(()=>{});
+    return()=>{active=false};
+  },[]);
+  const featuredDesigns=liveDesigns.length?liveDesigns:designs;
 
   const filteredDesigns = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return designs;
+    if (!query) return featuredDesigns;
 
-    return designs.filter((item) =>
+    return featuredDesigns.filter((item) =>
       `${item.name} ${item.category}`
         .toLowerCase()
         .includes(query)
     );
-  }, [search]);
+  }, [search,featuredDesigns]);
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -588,9 +596,7 @@ export default function Home() {
                   <span>{design.category}</span>
                   <h3>{design.name}</h3>
 
-                  <a href="#contact">
-                    Enquire with our team <ArrowRight size={15} />
-                  </a>
+                  {design.slug?<Link to={"/products/"+design.slug}>View design <ArrowRight size={15}/></Link>:<a href="#contact">Enquire with our team <ArrowRight size={15}/></a>}
                 </div>
               </article>
             ))}
@@ -607,9 +613,8 @@ export default function Home() {
           </div>
 
           <p className="ed-image-disclaimer">
-            Images are illustrative inspiration, not a verified
-            product catalogue. Please confirm actual designs
-            and availability with Gold House DSS.
+            Images may be illustrative inspiration; confirm availability with the showroom.
+
           </p>
         </section>
 
@@ -770,6 +775,7 @@ export default function Home() {
 
             <div className="ed-footer-links">
               <Link to="/collections">Collections</Link>
+              <Link to="/wishlist">Wishlist</Link>
               <a href="#edit">The Edit</a>
               <Link to="/about">Our Story</Link>
               <Link to="/contact">Contact</Link>

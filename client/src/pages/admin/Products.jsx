@@ -102,25 +102,13 @@ export default function Products() {
     setError("");
 
     try {
-      const response = await crmApi.get("/products/admin/all", {
-        params: {
-          page: 1,
-          limit: 500,
-          search: search.trim() || undefined,
-          category:
-            category === "All categories" ? undefined : category,
-        },
-      });
-
-      const payload = response.data;
-
-      if (payload?.success === false) {
-        throw new Error(
-          payload.message || "Unable to load products."
-        );
-      }
-
-      setProducts(unwrapList(payload));
+      const rows=[];
+      let page=1,totalPages=1;
+      do {
+        const {data}=await crmApi.get("/products/admin/all",{params:{page,limit:100,search:search.trim()||undefined,category:category==="All categories"?undefined:category}});
+        rows.push(...unwrapList(data));totalPages=data.pagination?.totalPages||1;page++;
+      } while(page<=totalPages);
+      setProducts(rows);
     } catch (e) {
       setError(
         e.response?.data?.message ||
@@ -385,13 +373,9 @@ export default function Products() {
     payload.append("metal", form.metalType);
     payload.append("purity", form.purity.trim());
 
-    if (form.grossWeight !== "") {
-      payload.append("grossWeight", String(Number(form.grossWeight)));
-    }
+    payload.append("grossWeight", form.grossWeight === "" ? "" : String(Number(form.grossWeight)));
 
-    if (form.netWeight !== "") {
-      payload.append("netWeight", String(Number(form.netWeight)));
-    }
+    payload.append("netWeight", form.netWeight === "" ? "" : String(Number(form.netWeight)));
 
     payload.append("featured", String(form.featured));
     payload.append("isActive", String(form.isActive));
@@ -414,10 +398,10 @@ export default function Products() {
       if (editing) {
         await crmApi.patch(
           `/products/${getId(editing)}`,
-          payload
+          payload,{headers:{"Content-Type":"multipart/form-data"}}
         );
       } else {
-        await crmApi.post("/products", payload);
+        await crmApi.post("/products", payload,{headers:{"Content-Type":"multipart/form-data"}});
       }
 
       setNotice(

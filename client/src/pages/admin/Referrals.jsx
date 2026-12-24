@@ -19,87 +19,9 @@ import {
   CalendarDays,
 } from "lucide-react";
 import "./Referrals.css";
+import { useRecords, RecordStatus, errorMessage } from "../../services/crmRecords";
 
-const customers = [
-  { id: "C001", name: "Aarav Sharma", phone: "9876543210" },
-  { id: "C002", name: "Priya Sharma", phone: "9876543211" },
-  { id: "C003", name: "Rohan Sharma", phone: "9876543212" },
-  { id: "C004", name: "Meera Verma", phone: "9876543213" },
-  { id: "C005", name: "Amit Verma", phone: "9876543214" },
-  { id: "C006", name: "Neha Gupta", phone: "9876543215" },
-  { id: "C007", name: "Rahul Gupta", phone: "9876543216" },
-  { id: "C008", name: "Ananya Singh", phone: "9876543217" },
-  { id: "C009", name: "Vikram Singh", phone: "9876543218" },
-  { id: "C010", name: "Kavita Patel", phone: "9876543219" },
-  { id: "C011", name: "Arjun Patel", phone: "9876543220" },
-  { id: "C012", name: "Sneha Das", phone: "9876543221" },
-];
 
-const initialReferrals = [
-  {
-    id: "REF-001",
-    referrerId: "C001",
-    referredId: "C004",
-    date: "2026-10-02",
-    status: "Rewarded",
-    points: 500,
-    notes: "Gold jewellery purchase completed",
-  },
-  {
-    id: "REF-002",
-    referrerId: "C002",
-    referredId: "C006",
-    date: "2026-10-04",
-    status: "Converted",
-    points: 300,
-    notes: "First purchase completed; reward pending",
-  },
-  {
-    id: "REF-003",
-    referrerId: "C004",
-    referredId: "C008",
-    date: "2026-10-07",
-    status: "Pending",
-    points: 0,
-    notes: "",
-  },
-  {
-    id: "REF-004",
-    referrerId: "C006",
-    referredId: "C010",
-    date: "2026-10-09",
-    status: "Rewarded",
-    points: 500,
-    notes: "Referral reward issued",
-  },
-  {
-    id: "REF-005",
-    referrerId: "C008",
-    referredId: "C012",
-    date: "2026-10-11",
-    status: "Pending",
-    points: 0,
-    notes: "Customer contacted the store",
-  },
-  {
-    id: "REF-006",
-    referrerId: "C010",
-    referredId: "C003",
-    date: "2026-10-13",
-    status: "Rejected",
-    points: 0,
-    notes: "Duplicate referral record",
-  },
-  {
-    id: "REF-007",
-    referrerId: "C001",
-    referredId: "C009",
-    date: "2026-10-15",
-    status: "Converted",
-    points: 250,
-    notes: "Purchase verified",
-  },
-];
 
 const emptyForm = {
   referrerId: "",
@@ -125,7 +47,8 @@ const formatPoints = (points) =>
   new Intl.NumberFormat("en-IN").format(Number(points) || 0);
 
 export default function Referrals() {
-  const [referrals, setReferrals] = useState(initialReferrals);
+  const {records:referrals, customers, loading:recordsLoading, error:recordsError, reload, save} = useRecords("referrals", true);
+  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortOrder, setSortOrder] = useState("newest");
@@ -140,7 +63,7 @@ export default function Referrals() {
 
   const customerMap = useMemo(
     () => Object.fromEntries(customers.map((customer) => [customer.id, customer])),
-    []
+    [customers]
   );
 
   const getCustomer = (id) => customerMap[id];
@@ -227,7 +150,7 @@ export default function Referrals() {
     setFormError("");
   };
 
-  const handleSave = (event) => {
+  const handleSave = async (event) => {
     event.preventDefault();
     setFormError("");
 
@@ -272,45 +195,19 @@ export default function Referrals() {
       return;
     }
 
-    if (editingReferral) {
-      setReferrals((previous) =>
-        previous.map((item) =>
-          item.id === editingReferral.id
-            ? {
-                ...item,
-                ...form,
-                points,
-                notes: form.notes.trim(),
-              }
-            : item
-        )
-      );
-    } else {
-      const nextNumber =
-        Math.max(
-          0,
-          ...referrals.map(
-            (item) => Number(item.id.replace("REF-", "")) || 0
-          )
-        ) + 1;
-
-      const newReferral = {
-        id: `REF-${String(nextNumber).padStart(3, "0")}`,
-        ...form,
-        points,
-        notes: form.notes.trim(),
-      };
-
-      setReferrals((previous) => [newReferral, ...previous]);
+    if (saving) return;
+    setSaving(true);
+    try {
+      await save(editingReferral?.id, {...form,points,notes:form.notes.trim()});
       setCurrentPage(1);
-    }
-
-    closeForm();
+      closeForm();
+    } catch(e){setFormError(errorMessage(e));}
+    finally{setSaving(false);}
   };
 
   const exportCsv = () => {
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const rows = [
       [
@@ -380,6 +277,7 @@ export default function Referrals() {
 
   return (
     <div className="referrals-page">
+      <RecordStatus loading={recordsLoading} error={recordsError} reload={reload} />
       <div className="referrals-page-header">
         <div>
           <div className="referrals-eyebrow">
@@ -823,8 +721,7 @@ export default function Referrals() {
                     placeholder="Enter points"
                   />
                   <small>
-                    Points are recorded for this referral; this demo does not
-                    issue actual customer rewards.
+                    Record the referral reward here. Issue points separately in the Rewards ledger.
                   </small>
                 </label>
 
@@ -859,7 +756,7 @@ export default function Referrals() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="referrals-primary-btn">
+                <button type="submit" disabled={saving} className="referrals-primary-btn">
                   {editingReferral ? "Save Changes" : "Create Referral"}
                 </button>
               </div>

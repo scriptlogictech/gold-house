@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import "./Families.css";
 
-const API_CONFIGURED_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1").replace(/\/$/, "");
+const API_CONFIGURED_URL = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1").replace(/\/$/, "");
 const API_BASE_URL = API_CONFIGURED_URL.endsWith("/api/v1")
   ? API_CONFIGURED_URL
   : API_CONFIGURED_URL.endsWith("/api")
@@ -327,7 +327,7 @@ export default function Families() {
 
   const exportCsv = () => {
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const rows = [
       [

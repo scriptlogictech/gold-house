@@ -41,6 +41,10 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
 
+    phone: { type: String, default: "" },
+    department: { type: String, default: "" },
+    jobRole: { type: String, default: "Sales Staff" },
+    joined: { type: String, default: "" },
     lastLoginAt: {
       type: Date,
       default: null,

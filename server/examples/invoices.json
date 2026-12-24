@@ -1,0 +1,12 @@
+[
+  {
+    "invoiceNumber": "INV-EXAMPLE-001",
+    "customerPhone": "9876543210",
+    "invoiceDate": "2026-01-01",
+    "totalAmount": 12500,
+    "eligibleAmount": 10000,
+    "lineItems": [
+      {"description":"Example jewellery item","sku":"EXAMPLE-001","quantity":1,"unitPrice":12500,"amount":12500}
+    ]
+  }
+]

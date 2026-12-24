@@ -11,6 +11,7 @@ import Collections from "./pages/public/Collections";
 import ProductDetails from "./pages/public/ProductDetails";
 import Contact from "./pages/public/Contact";
 import About from "./pages/public/About";
+import Wishlist from "./pages/public/Wishlist";
 
 import AdminLayout from "./components/layout/AdminLayout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -30,37 +31,6 @@ import Login from "./pages/admin/Login";
 
 import { AuthProvider } from "./context/AuthContext";
 
-function ComingSoon({ title }) {
-  return (
-    <main
-      style={{
-        minHeight: "70vh",
-        display: "grid",
-        placeContent: "center",
-        padding: "32px 20px",
-        textAlign: "center",
-        fontFamily: "Inter, sans-serif",
-      }}
-    >
-      <p style={{ color: "#6b1020", letterSpacing: "2px", fontSize: "11px" }}>
-        GOLD HOUSE DSS
-      </p>
-
-      <h1 style={{ fontFamily: "Georgia, serif", fontWeight: 400 }}>
-        {title}
-      </h1>
-
-      <p style={{ color: "#77736e" }}>
-        This page will be implemented in the next development phase.
-      </p>
-
-      <a href="/" style={{ color: "#6b1020" }}>
-        ← Back to homepage
-      </a>
-    </main>
-  );
-}
-
 function AppRoutes() {
   return (
     <Routes>
@@ -72,7 +42,7 @@ function AppRoutes() {
       <Route path="/about" element={<About />} />
       <Route
         path="/wishlist"
-        element={<ComingSoon title="Your Wishlist" />}
+        element={<Wishlist />}
       />
 
       {/* Staff login */}

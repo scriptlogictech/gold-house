@@ -11,6 +11,7 @@ const isAdmin = (req) => req.user?.role === "admin";
 const validId = (id) => mongoose.isValidObjectId(id);
 
 const toPaise = (value) => {
+  if (value === null || value === "" || typeof value === "boolean") return null;
   const amount = Number(value);
 
   if (!Number.isFinite(amount) || amount <= 0) return null;
@@ -122,10 +123,8 @@ const getTotals = async (invoiceId, session) => {
     returnsQuery = returnsQuery.session(session);
   }
 
-  const [rows, returnRows] = await Promise.all([
-    paymentsQuery,
-    returnsQuery,
-  ]);
+  const rows = await paymentsQuery;
+  const returnRows = await returnsQuery;
 
   let paid = 0;
   let approvedRefunds = 0;
@@ -160,6 +159,7 @@ const getTotals = async (invoiceId, session) => {
 
 const touchInvoice = async (invoice, user, session) => {
   invoice.updatedBy = actorId(user);
+  invoice.financeRevision = (invoice.financeRevision || 0) + 1;
   await invoice.save({ session });
 };
 
@@ -176,19 +176,9 @@ const validateDate = (value, label) => {
 // POST /:id/post
 const postInvoice = async (req, res) => {
   try {
-    const invoice = await getInvoice(req.params.id);
-
-    if (invoice.status !== "pending") {
-      return res.status(409).json({
-        success: false,
-        message: "Only pending invoices can be posted.",
-      });
-    }
-
-    invoice.status = "posted";
-    invoice.updatedBy = actorId(req.user);
-
-    await invoice.save();
+    if (!validId(req.params.id)) fail("Invalid invoice ID.");
+    const invoice = await Invoice.findOneAndUpdate({_id:req.params.id,status:"pending"},{$set:{status:"posted",updatedBy:actorId(req.user)},$inc:{financeRevision:1}},{new:true,runValidators:true});
+    if (!invoice) fail("Only an existing pending invoice can be posted.",409);
 
     return res.json({
       success: true,

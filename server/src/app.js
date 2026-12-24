@@ -36,6 +36,12 @@ app.use(
   })
 );
 
+app.use((req,res,next) => {
+  if (!["GET","HEAD","OPTIONS"].includes(req.method) && req.get("Origin") && !allowedOrigins.includes(req.get("Origin"))) {
+    return res.status(403).json({success:false,message:"Origin not allowed."});
+  }
+  next();
+});
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
@@ -75,6 +81,7 @@ app.get("/api/v1/health", (req, res) => {
 });
 
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/crm", require("../routes/crmRoutes"));
 app.use("/api/v1/customers", customerRoutes);
 app.use("/api/v1/families", familyRoutes);
 app.use("/api/v1/invoices", invoiceRoutes);
@@ -97,13 +104,15 @@ app.use((err, req, res, next) => {
     });
   }
 
-  console.error(err);
+  if (err.code === 11000) return res.status(409).json({success:false,message:"A matching record already exists."});
+  if (err.name === "ValidationError" || err.name === "CastError") return res.status(400).json({success:false,message:err.message});
   const statusCode = err.status || err.statusCode || 500;
+  if (statusCode >= 500) console.error(err);
 
   res.status(statusCode).json({
     success: false,
     message:
-      process.env.NODE_ENV === "production"
+      statusCode >= 500 && process.env.NODE_ENV === "production"
         ? "An unexpected server error occurred."
         : err.message || "Internal server error",
   });

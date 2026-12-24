@@ -8,9 +8,12 @@ import {
   Sparkles,
   MessageCircle,
   RefreshCw,
+  Heart,
 } from "lucide-react";
 import { getPublicProducts } from "../../services/productService";
 import "./Collections.css";
+import "./Wishlist.css";
+import useWishlist from "../../hooks/useWishlist";
 
 const categories = [
   "All Jewellery",
@@ -21,10 +24,11 @@ const categories = [
 ];
 
 const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=800&q=85";
+  "/images/GH_logo_transparentx.png";
 
 export default function Collections() {
   const location = useLocation();
+  const {isSaved,toggle}=useWishlist();
 
   const [activeCategory, setActiveCategory] = useState(
     location.state?.category || "All Jewellery"
@@ -113,6 +117,7 @@ export default function Collections() {
           Back to Gold House
         </Link>
 
+        <Link to="/wishlist" className="wishlist-nav"><Heart size={17}/> Wishlist</Link>
         <span className="collections-brand-label">
           GOLD HOUSE DSS · DALSINGHSARAI
         </span>
@@ -262,7 +267,7 @@ export default function Collections() {
                       alt={`${product.name} jewellery`}
                       loading="lazy"
                       onError={(event) => {
-                        event.currentTarget.src = FALLBACK_IMAGE;
+                        if(!event.currentTarget.src.endsWith(FALLBACK_IMAGE))event.currentTarget.src = FALLBACK_IMAGE;
                       }}
                     />
 
@@ -302,6 +307,7 @@ export default function Collections() {
                     >
                       Ask about this design <ArrowRight size={15} />
                     </Link>
+                    <button className="wishlist-save" aria-pressed={isSaved(product.slug)} onClick={()=>toggle(product)}><Heart size={16}/>{isSaved(product.slug)?"Saved":"Save to wishlist"}</button>
                   </div>
                 </article>
               );

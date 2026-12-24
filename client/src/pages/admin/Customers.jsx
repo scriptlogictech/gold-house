@@ -462,7 +462,7 @@ export default function Customers() {
           row
             .map(
               (value) =>
-                `"${String(value ?? "").replace(/"/g, '""')}"`,
+                `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`,
             )
             .join(","),
         )

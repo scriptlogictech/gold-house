@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import "./Contact.css";
+import api from "../../services/api";
 
 const PHONE_DISPLAY = "097087 64000";
 const PHONE_NUMBER = "919708764000";
@@ -34,6 +35,8 @@ export default function Contact() {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [sending,setSending]=useState(false);
+  const [submitError,setSubmitError]=useState("");
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -51,7 +54,7 @@ export default function Contact() {
     setSubmitted(false);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     const nextErrors = {};
@@ -76,29 +79,11 @@ export default function Contact() {
       return;
     }
 
-    const whatsappMessage = [
-      "Hello Gold House DSS!",
-      "",
-      "I would like to make an enquiry.",
-      "",
-      `Name: ${form.name.trim()}`,
-      `Phone: ${form.phone.trim()}`,
-      `Enquiry: ${form.subject}`,
-      `Message: ${form.message.trim()}`,
-      "",
-      "Thank you.",
-    ].join("\n");
-
-    const whatsappUrl =
-      `${WHATSAPP_URL}?text=${encodeURIComponent(whatsappMessage)}`;
-
-    window.open(
-      whatsappUrl,
-      "_blank",
-      "noopener,noreferrer"
-    );
-
-    setSubmitted(true);
+    if(sending)return;
+    setSending(true);setSubmitError("");
+    try{await api.post("/crm/enquiries",{...form,name:form.name.trim(),phone:form.phone.trim(),message:form.message.trim()});setSubmitted(true);setForm(initialForm);}
+    catch(e){setSubmitError(e.response?.data?.message||"Could not send enquiry. Please try again or contact us on WhatsApp.");}
+    finally{setSending(false);}
   };
 
   return (
@@ -422,12 +407,14 @@ export default function Contact() {
             <button
               type="submit"
               className="gh-contact-submit"
+              disabled={sending}
             >
-              Continue to WhatsApp
+              {sending?"Sending…":"Send enquiry"}
               <Send size={16} />
             </button>
 
             {/* SUCCESS NOTICE */}
+            {submitError && <p role="alert">{submitError}</p>}
             {submitted && (
               <div
                 className="gh-contact-form-notice"
@@ -436,21 +423,17 @@ export default function Contact() {
                 <MessageCircle size={18} />
 
                 <div>
-                  <strong>WhatsApp enquiry prepared.</strong>
+                  <strong>Enquiry received.</strong>
 
                   <p>
-                    Your enquiry details have been prepared
-                    in WhatsApp. Please press Send there to
-                    deliver your message to Gold House DSS.
+                    Your enquiry was saved for the Gold House DSS team to review.
                   </p>
                 </div>
               </div>
             )}
 
             <p className="gh-contact-form-disclaimer">
-              Fields marked * are required. Your enquiry
-              will be delivered through WhatsApp after you
-              confirm sending the message.
+              Fields marked * are required. Your enquiry is sent to the showroom CRM. You can also contact us directly on WhatsApp.
             </p>
           </form>
         </div>

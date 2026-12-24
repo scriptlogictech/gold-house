@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Invoice = require("../models/Invoice");
 const ImportJob = require("../models/ImportJob");
 const Customer = require("../models/Customer");
+const Family = require("../models/Family");
 
 const escapeRegex = (value = "") =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -10,6 +11,7 @@ const escapeRegex = (value = "") =>
 const actorId = (user) => user?._id || user?.id || null;
 
 const toPaise = (value) => {
+  if (value === null || value === "" || typeof value === "boolean") return null;
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount < 0) return null;
 
@@ -313,7 +315,9 @@ const previewInvoiceImport = async (req, res, next) => {
         continue;
       }
 
+      const relatedFamily = await Family.findOne({memberIds:customer._id,status:"active"}).select("_id").lean();
       rows.push({
+        family: relatedFamily?._id || null,
         invoiceNumber,
         source,
         sourceInvoiceId: sourceInvoiceId || null,

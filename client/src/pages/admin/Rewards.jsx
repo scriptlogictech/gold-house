@@ -21,124 +21,9 @@ import {
   CircleDollarSign,
 } from "lucide-react";
 import "./Rewards.css";
+import { useRecords, RecordStatus, errorMessage } from "../../services/crmRecords";
 
-const customers = [
-  { id: "C001", name: "Aarav Sharma", phone: "9876543210" },
-  { id: "C002", name: "Priya Sharma", phone: "9876543211" },
-  { id: "C003", name: "Rohan Sharma", phone: "9876543212" },
-  { id: "C004", name: "Meera Verma", phone: "9876543213" },
-  { id: "C005", name: "Amit Verma", phone: "9876543214" },
-  { id: "C006", name: "Neha Gupta", phone: "9876543215" },
-  { id: "C007", name: "Rahul Gupta", phone: "9876543216" },
-  { id: "C008", name: "Ananya Singh", phone: "9876543217" },
-  { id: "C009", name: "Vikram Singh", phone: "9876543218" },
-  { id: "C010", name: "Kavita Patel", phone: "9876543219" },
-  { id: "C011", name: "Arjun Patel", phone: "9876543220" },
-  { id: "C012", name: "Sneha Das", phone: "9876543221" },
-];
 
-const initialTransactions = [
-  {
-    id: "RWD-001",
-    customerId: "C001",
-    date: "2026-10-02",
-    type: "Earned",
-    points: 850,
-    reason: "Purchase reward",
-    reference: "INV-2026-001",
-    notes: "Points earned on jewellery purchase",
-  },
-  {
-    id: "RWD-002",
-    customerId: "C001",
-    date: "2026-10-05",
-    type: "Redeemed",
-    points: 200,
-    reason: "Reward redemption",
-    reference: "",
-    notes: "Redeemed at store",
-  },
-  {
-    id: "RWD-003",
-    customerId: "C002",
-    date: "2026-10-04",
-    type: "Earned",
-    points: 320,
-    reason: "Purchase reward",
-    reference: "INV-2026-002",
-    notes: "",
-  },
-  {
-    id: "RWD-004",
-    customerId: "C004",
-    date: "2026-10-06",
-    type: "Earned",
-    points: 680,
-    reason: "Purchase reward",
-    reference: "INV-2026-003",
-    notes: "",
-  },
-  {
-    id: "RWD-005",
-    customerId: "C006",
-    date: "2026-10-08",
-    type: "Earned",
-    points: 540,
-    reason: "Purchase reward",
-    reference: "INV-2026-004",
-    notes: "",
-  },
-  {
-    id: "RWD-006",
-    customerId: "C006",
-    date: "2026-10-10",
-    type: "Redeemed",
-    points: 100,
-    reason: "Reward redemption",
-    reference: "",
-    notes: "Used points for a store reward",
-  },
-  {
-    id: "RWD-007",
-    customerId: "C008",
-    date: "2026-10-10",
-    type: "Earned",
-    points: 85,
-    reason: "Purchase reward",
-    reference: "INV-2026-005",
-    notes: "",
-  },
-  {
-    id: "RWD-008",
-    customerId: "C010",
-    date: "2026-10-12",
-    type: "Earned",
-    points: 470,
-    reason: "Purchase reward",
-    reference: "INV-2026-006",
-    notes: "",
-  },
-  {
-    id: "RWD-009",
-    customerId: "C003",
-    date: "2026-10-14",
-    type: "Adjustment",
-    points: 50,
-    reason: "Manual adjustment",
-    reference: "",
-    notes: "Sample adjustment",
-  },
-  {
-    id: "RWD-010",
-    customerId: "C012",
-    date: "2026-10-16",
-    type: "Earned",
-    points: 265,
-    reason: "Purchase reward",
-    reference: "INV-2026-008",
-    notes: "",
-  },
-];
 
 const transactionTypes = ["Earned", "Redeemed", "Adjustment"];
 
@@ -174,7 +59,8 @@ const getSignedPoints = (transaction) => {
 const getTypeClass = (type) => type.toLowerCase();
 
 export default function Rewards() {
-  const [transactions, setTransactions] = useState(initialTransactions);
+  const {records:transactions, customers, loading:recordsLoading, error:recordsError, reload, save} = useRecords("rewards", true);
+  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All");
   const [sortOrder, setSortOrder] = useState("newest");
@@ -189,7 +75,7 @@ export default function Rewards() {
 
   const customerMap = useMemo(
     () => Object.fromEntries(customers.map((customer) => [customer.id, customer])),
-    []
+    [customers]
   );
 
   const getCustomer = (id) => customerMap[id];
@@ -208,7 +94,7 @@ export default function Rewards() {
     });
 
     return balances;
-  }, [transactions]);
+  }, [transactions,customers]);
 
   const filteredTransactions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -303,7 +189,7 @@ export default function Rewards() {
     setFormError("");
   };
 
-  const handleSave = (event) => {
+  const handleSave = async (event) => {
     event.preventDefault();
     setFormError("");
 
@@ -366,39 +252,19 @@ export default function Rewards() {
       notes: form.notes.trim(),
     };
 
-    if (editingTransaction) {
-      setTransactions((previous) =>
-        previous.map((transaction) =>
-          transaction.id === editingTransaction.id
-            ? { ...transaction, ...transactionData }
-            : transaction
-        )
-      );
-    } else {
-      const nextNumber =
-        Math.max(
-          0,
-          ...transactions.map((transaction) => {
-            const match = transaction.id.match(/RWD-(\d+)/);
-            return match ? Number(match[1]) : 0;
-          })
-        ) + 1;
-
-      const newTransaction = {
-        id: `RWD-${String(nextNumber).padStart(3, "0")}`,
-        ...transactionData,
-      };
-
-      setTransactions((previous) => [newTransaction, ...previous]);
+    if(saving)return;
+    setSaving(true);
+    try{
+      await save(editingTransaction?.id,transactionData);
       setCurrentPage(1);
-    }
-
-    closeForm();
+      closeForm();
+    }catch(e){setFormError(errorMessage(e));}
+    finally{setSaving(false);}
   };
 
   const exportCsv = () => {
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const rows = [
       [
@@ -478,6 +344,7 @@ export default function Rewards() {
 
   return (
     <div className="rewards-page">
+      <RecordStatus loading={recordsLoading} error={recordsError} reload={reload} />
       <div className="rewards-page-header">
         <div>
           <div className="rewards-eyebrow">
@@ -983,7 +850,7 @@ export default function Rewards() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="rewards-primary-btn">
+                <button type="submit" disabled={saving} className="rewards-primary-btn">
                   {editingTransaction ? "Save Changes" : "Save Transaction"}
                 </button>
               </div>

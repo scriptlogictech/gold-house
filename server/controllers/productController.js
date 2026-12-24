@@ -12,6 +12,8 @@ const ALLOWED_FIELDS = [
   "category",
   "description",
   "images",
+  "brand",
+  "isActive",
   "metal",
   "purity",
   "grossWeight",
@@ -34,7 +36,7 @@ const makeSlug = (value) =>
     .slice(0, 180);
 
 const publicProductFields =
-  "name slug category description images metal purity grossWeight netWeight featured createdAt updatedAt";
+  "name slug category description images brand metal purity grossWeight netWeight featured createdAt updatedAt";
 
 // --------------------------------------------------
 // NORMALIZE REQUEST BODY
@@ -45,7 +47,7 @@ const normalizeProductBody = (body = {}) => {
   const normalized = { ...body };
 
   // Convert FormData boolean strings into actual booleans.
-  for (const field of ["featured", "showOnWebsite"]) {
+  for (const field of ["featured", "showOnWebsite", "isActive"]) {
     if (normalized[field] === "true") {
       normalized[field] = true;
     } else if (normalized[field] === "false") {
@@ -57,7 +59,7 @@ const normalizeProductBody = (body = {}) => {
   for (const field of ["grossWeight", "netWeight"]) {
     if (
       normalized[field] !== undefined &&
-      normalized[field] !== ""
+      normalized[field] !== "" && normalized[field] !== null
     ) {
       normalized[field] = Number(normalized[field]);
     }
@@ -157,7 +159,7 @@ const validateProductInput = (body, isUpdate = false) => {
     }
   }
 
-  for (const field of ["featured", "showOnWebsite"]) {
+  for (const field of ["featured", "showOnWebsite", "isActive"]) {
     if (
       body[field] !== undefined &&
       typeof body[field] !== "boolean"
@@ -605,10 +607,7 @@ const updateProduct = async (req, res, next) => {
         });
       }
 
-      updates.slug = await getUniqueSlug(
-        updates.name,
-        product._id
-      );
+      // Preserve the public slug so existing links and wishlists keep working.
     }
 
     if (updates.sku !== undefined) {

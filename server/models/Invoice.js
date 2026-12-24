@@ -47,6 +47,7 @@ const invoiceLineSchema = new mongoose.Schema(
 
 const invoiceSchema = new mongoose.Schema(
   {
+    financeRevision: {type:Number,default:0},
     // Invoice identification
     invoiceNumber: {
       type: String,

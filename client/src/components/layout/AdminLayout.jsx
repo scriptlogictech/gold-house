@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import {
   NavLink,
   Outlet,
@@ -26,11 +26,13 @@ import {
   X,
 } from "lucide-react";
 
-import { crmNavigation } from "../../data/crmMockData";
+import { crmNavigation } from "../../data/crmNavigation";
 import { useAuth } from "../../context/AuthContext";
 import "./AdminLayout.css";
+import api from "../../services/crmApi";
 
 const iconMap = {
+  Gem,
   LayoutDashboard,
   Users,
   House,
@@ -49,6 +51,8 @@ export default function AdminLayout() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const location = useLocation();
+  const [unread,setUnread]=useState(false);
+  useEffect(()=>{let active=true;const update=()=>api.get("/crm/notifications").then(r=>{if(active)setUnread(r.data.data.some(n=>!n.read))}).catch(()=>{});update();window.addEventListener("crm-notifications-changed",update);return()=>{active=false;window.removeEventListener("crm-notifications-changed",update);};},[location.pathname]);
   const navigate = useNavigate();
 
   const { user, logout, isAdmin } = useAuth();
@@ -229,7 +233,7 @@ export default function AdminLayout() {
               onClick={() => navigate("/admin/notifications")}
             >
               <Bell size={19} />
-              <span className="crm-notification-dot" />
+              {unread && <span className="crm-notification-dot" />}
             </button>
 
             <div className="crm-profile-wrap">

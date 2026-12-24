@@ -19,99 +19,11 @@ import {
   Ban,
 } from "lucide-react";
 import "./Memberships.css";
+import { useRecords, RecordStatus, errorMessage } from "../../services/crmRecords";
 
-const initialMemberships = [
-  {
-    id: "MEM-1001",
-    customer: "Priya Sharma",
-    phone: "9876543210",
-    plan: "Gold Elite",
-    startDate: "2026-01-15",
-    expiryDate: "2027-01-14",
-    points: 1250,
-    status: "Active",
-    benefits: "Priority service, exclusive offers",
-  },
-  {
-    id: "MEM-1002",
-    customer: "Ananya Singh",
-    phone: "9876543211",
-    plan: "Silver",
-    startDate: "2025-11-01",
-    expiryDate: "2026-10-31",
-    points: 480,
-    status: "Active",
-    benefits: "Special member offers",
-  },
-  {
-    id: "MEM-1003",
-    customer: "Neha Kumari",
-    phone: "9876543212",
-    plan: "Diamond Privilege",
-    startDate: "2025-04-01",
-    expiryDate: "2026-03-31",
-    points: 2850,
-    status: "Expired",
-    benefits: "Priority service, premium offers",
-  },
-  {
-    id: "MEM-1004",
-    customer: "Rahul Verma",
-    phone: "9876543213",
-    plan: "Gold Elite",
-    startDate: "2026-08-10",
-    expiryDate: "2027-08-09",
-    points: 920,
-    status: "Active",
-    benefits: "Priority service, exclusive offers",
-  },
-  {
-    id: "MEM-1005",
-    customer: "Kavita Devi",
-    phone: "9876543214",
-    plan: "Silver",
-    startDate: "2026-02-12",
-    expiryDate: "2027-02-11",
-    points: 350,
-    status: "Active",
-    benefits: "Special member offers",
-  },
-  {
-    id: "MEM-1006",
-    customer: "Amit Kumar",
-    phone: "9876543215",
-    plan: "Gold Elite",
-    startDate: "2026-06-20",
-    expiryDate: "2027-06-19",
-    points: 1750,
-    status: "Suspended",
-    benefits: "Priority service, exclusive offers",
-  },
-  {
-    id: "MEM-1007",
-    customer: "Pooja Gupta",
-    phone: "9876543216",
-    plan: "Diamond Privilege",
-    startDate: "2026-09-01",
-    expiryDate: "2027-08-31",
-    points: 3100,
-    status: "Active",
-    benefits: "Priority service, premium offers",
-  },
-  {
-    id: "MEM-1008",
-    customer: "Rohit Raj",
-    phone: "9876543217",
-    plan: "Silver",
-    startDate: "2025-08-01",
-    expiryDate: "2026-07-31",
-    points: 200,
-    status: "Expired",
-    benefits: "Special member offers",
-  },
-];
 
 const emptyForm = {
+  customerId: "",
   customer: "",
   phone: "",
   plan: "Silver",
@@ -139,6 +51,7 @@ const formatDate = (date) => {
 
 const getExpiryStatus = (membership) => {
   if (membership.status === "Suspended") return "Suspended";
+  if (membership.status === "Expired") return "Expired";
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -153,7 +66,8 @@ const getExpiryStatus = (membership) => {
 };
 
 export default function Memberships() {
-  const [memberships, setMemberships] = useState(initialMemberships);
+  const {records:memberships, customers, loading:recordsLoading, error:recordsError, reload, save} = useRecords("memberships", true);
+  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [planFilter, setPlanFilter] = useState("All");
@@ -259,6 +173,7 @@ export default function Memberships() {
   const openEdit = (membership) => {
     setEditingId(membership.id);
     setForm({
+      customerId: membership.customerId,
       customer: membership.customer,
       phone: membership.phone,
       plan: membership.plan,
@@ -272,79 +187,19 @@ export default function Memberships() {
     setModal("form");
   };
 
-  const saveMembership = (event) => {
+  const saveMembership = async (event) => {
     event.preventDefault();
     setError("");
 
-    const customer = form.customer.trim();
-    const phone = form.phone.replace(/\D/g, "");
-
-    if (!customer) {
-      setError("Please enter the customer name.");
-      return;
-    }
-
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      setError("Enter a valid 10-digit Indian mobile number.");
-      return;
-    }
-
-    if (!form.startDate || !form.expiryDate) {
-      setError("Please select both membership dates.");
-      return;
-    }
-
-    if (form.expiryDate < form.startDate) {
-      setError("Expiry date must be after the start date.");
-      return;
-    }
-
-    const duplicatePhone = memberships.some(
-      (item) => item.phone === phone && item.id !== editingId
-    );
-
-    if (duplicatePhone) {
-      setError("A membership with this phone number already exists.");
-      return;
-    }
-
-    const points = Number(form.points);
-
-    if (!Number.isInteger(points) || points < 0) {
-      setError("Reward points must be a non-negative whole number.");
-      return;
-    }
-
-    if (editingId) {
-      setMemberships((previous) =>
-        previous.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                ...form,
-                customer,
-                phone,
-                points,
-              }
-            : item
-        )
-      );
-    } else {
-      const newMembership = {
-        ...form,
-        id: `MEM-${Date.now().toString().slice(-6)}`,
-        customer,
-        phone,
-        points,
-      };
-
-      setMemberships((previous) => [newMembership, ...previous]);
-      setPage(1);
-    }
-
-    setModal(null);
-    setEditingId(null);
-    setForm(emptyForm);
+    if(!form.customerId){setError("Select an existing CRM customer.");return;}
+    if(!form.startDate || !form.expiryDate || form.expiryDate < form.startDate){setError("Choose valid membership dates.");return;}
+    if(saving)return;
+    setSaving(true);
+    try{
+      await save(editingId,{customerId:form.customerId,plan:form.plan,startDate:form.startDate,expiryDate:form.expiryDate,status:form.status,benefits:form.benefits});
+      setPage(1);setModal(null);setEditingId(null);setForm(emptyForm);
+    }catch(e){setError(errorMessage(e));}
+    finally{setSaving(false);}
   };
 
   const exportCsv = () => {
@@ -373,7 +228,7 @@ export default function Memberships() {
     ]);
 
     const escapeCsv = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+      `"${String(value ?? "").replace(/^[=+@\-]/, m => "\u0027" + m).replace(/"/g, '""')}"`;
 
     const csv = [headers, ...rows]
       .map((row) => row.map(escapeCsv).join(","))
@@ -399,6 +254,7 @@ export default function Memberships() {
 
   return (
     <div className="memberships-page">
+      <RecordStatus loading={recordsLoading} error={recordsError} reload={reload} />
       <div className="memberships-heading">
         <div>
           <span className="memberships-eyebrow">CUSTOMER RELATIONSHIPS</span>
@@ -702,26 +558,16 @@ export default function Memberships() {
             <form onSubmit={saveMembership}>
               <div className="membership-form-grid">
                 <label>
-                  Customer name *
-                  <input
-                    value={form.customer}
-                    onChange={(event) => updateField("customer", event.target.value)}
-                    placeholder="Enter full name"
-                    required
-                  />
+                  CRM customer *
+                  <select required value={form.customerId} onChange={e=>{
+                    const customer=customers.find(c=>c.id===e.target.value);
+                    setForm(old=>({...old,customerId:e.target.value,customer:customer?.name||"",phone:customer?.phone||""}));
+                  }}>
+                    <option value="">Select customer</option>
+                    {customers.map(c=><option key={c.id} value={c.id}>{c.name} · {c.phone}</option>)}
+                  </select>
                 </label>
-
-                <label>
-                  Mobile number *
-                  <input
-                    value={form.phone}
-                    onChange={(event) => updateField("phone", event.target.value)}
-                    inputMode="numeric"
-                    maxLength={10}
-                    placeholder="10-digit mobile number"
-                    required
-                  />
-                </label>
+                <label>Mobile number<input value={form.phone} readOnly /></label>
 
                 <label>
                   Membership plan *
@@ -768,15 +614,8 @@ export default function Memberships() {
                   />
                 </label>
 
-                <label>
-                  Reward points
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={form.points}
-                    onChange={(event) => updateField("points", event.target.value)}
-                  />
+                <label>Reward points
+                  <input value="Calculated from rewards ledger" readOnly />
                 </label>
 
                 <label>
@@ -799,7 +638,7 @@ export default function Memberships() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="membership-primary-btn">
+                <button type="submit" disabled={saving} className="membership-primary-btn">
                   {editingId ? "Save Changes" : "Create Membership"}
                 </button>
               </div>
