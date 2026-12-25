@@ -16,6 +16,10 @@ import "./Home.css";
 import {getPublicProducts} from "../../services/productService";
 
 import Heroimg from "/images/Hero.jpg";
+import goldcat from "../../assets/gold-cat.webp"
+import diamondcat from "../../assets/diamond-cat.webp"
+import silvercat from "../../assets/silver cat.png"
+import nkmcat from "../../assets/nkm cat.png"
 
 // ---------------- SHOWROOM INFORMATION ----------------
 
@@ -37,7 +41,7 @@ const collections = [
     name: "Gold",
     description: "Made for your forever moments.",
     image:
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1000&q=85",
+      "goldcat",
     color: "orange",
   },
   {
@@ -45,7 +49,7 @@ const collections = [
     name: "Diamond",
     description: "A little brilliance, every day.",
     image:
-      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1000&q=85",
+      "diamondcat",
     color: "blue",
   },
   {
@@ -53,7 +57,7 @@ const collections = [
     name: "Silver",
     description: "Your style, your signature.",
     image:
-      "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1000&q=85",
+      "silvercat",
     color: "red",
   },
   {
@@ -62,7 +66,7 @@ const collections = [
     description: "Small details. Beautifully noticed.",
     // Temporary illustrative image. Replace with an official NKM product image.
     image:
-      "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1000&q=85",
+      "nkmcat",
     color: "orange",
     badge: "NKM NOSEPINS",
   },
