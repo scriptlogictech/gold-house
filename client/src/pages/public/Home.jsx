@@ -40,24 +40,21 @@ const collections = [
     number: "01",
     name: "Gold",
     description: "Made for your forever moments.",
-    image:
-      "goldcat",
+    image: goldcat,
     color: "orange",
   },
   {
     number: "02",
     name: "Diamond",
     description: "A little brilliance, every day.",
-    image:
-      "diamondcat",
+    image: diamondcat,
     color: "blue",
   },
   {
     number: "03",
     name: "Silver",
     description: "Your style, your signature.",
-    image:
-      "silvercat",
+    image: silvercat,
     color: "red",
   },
   {
@@ -65,8 +62,7 @@ const collections = [
     name: "NKM Nosepins",
     description: "Small details. Beautifully noticed.",
     // Temporary illustrative image. Replace with an official NKM product image.
-    image:
-      "nkmcat",
+    image: nkmcat,
     color: "orange",
     badge: "NKM NOSEPINS",
   },
