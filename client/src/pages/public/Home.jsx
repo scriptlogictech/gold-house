@@ -21,6 +21,8 @@ import diamondcat from "../../assets/diamond-cat.webp"
 import silvercat from "../../assets/silver cat.png"
 import nkmcat from "../../assets/nkm cat.png"
 
+import goldhouseoutside from "../../assets/goldhouseoutside.png"
+
 // ---------------- SHOWROOM INFORMATION ----------------
 
 const SHOWROOM_PHONE = "097087 64000";
@@ -477,7 +479,7 @@ export default function Home() {
         <section className="ed-story" id="story">
           <div className="ed-story-visual">
             <img
-              src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1100&q=85"
+              src={goldhouseoutside}
               alt="Jewellery details and styling inspiration"
               loading="lazy"
             />
