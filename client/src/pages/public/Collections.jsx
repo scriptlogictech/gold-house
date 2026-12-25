@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import collectionVideo from "../../assets/gh-video2.mp4";
+import { useEffect, useState, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
+  Pause,
+  Play,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -27,13 +30,16 @@ const FALLBACK_IMAGE =
   "/images/GH_logo_transparentx.png";
 
 export default function Collections() {
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const location = useLocation();
   const {isSaved,toggle}=useWishlist();
 
   const [activeCategory, setActiveCategory] = useState(
     location.state?.category || "All Jewellery"
   );
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(location.state?.search || "");
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -148,10 +154,37 @@ export default function Collections() {
         </div>
 
         <div className="collections-hero-image">
-          <img
-            src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85"
-            alt="Jewellery styling inspiration"
-          />
+          {videoError ? (
+            <img src="/images/Hero.jpg" alt="Gold House jewellery" />
+          ) : (
+            <>
+              <video
+                ref={videoRef}
+                src={collectionVideo}
+                autoPlay={!window.matchMedia("(prefers-reduced-motion: reduce)").matches}
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                aria-label="Gold House jewellery collection"
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onError={() => setVideoError(true)}
+              />
+              <button
+                type="button"
+                className="collections-video-toggle"
+                aria-label={playing ? "Pause collection video" : "Play collection video"}
+                onClick={() => {
+                  const video = videoRef.current;
+                  if (video.paused) video.play().catch(() => setPlaying(false));
+                  else video.pause();
+                }}
+              >
+                {playing ? <Pause size={18} /> : <Play size={18} />}
+              </button>
+            </>
+          )}
 
           <div className="collections-image-label">
             <Sparkles size={16} />
