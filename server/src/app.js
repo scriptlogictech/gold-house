@@ -81,6 +81,7 @@ app.get("/api/v1/health", (req, res) => {
 });
 
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/portal", require("../routes/portalRoutes"));
 app.use("/api/v1/crm", require("../routes/crmRoutes"));
 app.use("/api/v1/customers", customerRoutes);
 app.use("/api/v1/families", familyRoutes);

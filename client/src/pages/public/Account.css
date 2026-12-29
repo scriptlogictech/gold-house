@@ -1,0 +1,42 @@
+.ghc{min-height:100vh;background:#faf7f1;color:#341d22;padding:0 5vw 6vh;font:16px/1.55 system-ui,sans-serif}
+.ghc header,.ghc header a,.ghc button,.ghc nav a,.ghc-row{display:flex;align-items:center;gap:10px}
+.ghc header{height:82px;border-bottom:1px solid #daccc0;margin:auto;max-width:1220px}
+.ghc header a:first-child{margin-right:auto;font:25px Georgia}
+.ghc button{background:#621127;color:white;padding:13px 22px;cursor:pointer;justify-content:center;border-radius:5px}
+.ghc button:disabled{opacity:.6}
+.ghc-login,.ghc-account{display:grid;grid-template-columns:42% 1fr;margin:5vh auto 0;max-width:1060px;background:white;box-shadow:0 16px 50px #541d1810}
+.ghc-art,.ghc-highlight{color:#fff5de;background:linear-gradient(116deg,#3f0c1d,#821d33);padding:32px}
+.ghc-art{display:flex;flex-direction:column;justify-content:end;background:linear-gradient(0deg,#230510e6,transparent 85%),url('../../assets/gold-cat.webp') center/cover;padding:48px}
+.ghc small,.ghc-art span{letter-spacing:.18em;font-size:12px;font-weight:700;text-transform:uppercase}
+.ghc h1,.ghc h2{font:clamp(30px,3vw,44px)/1.18 Georgia,serif;margin:12px 0 23px;overflow-wrap:anywhere}
+.ghc h2{font-size:32px}.ghc-art h2{font-size:47px}
+.ghc form,.ghc article,.ghc aside{padding:clamp(22px,4vw,60px);min-width:0}
+.ghc p{color:#705f5e;margin:18px 0;font-size:15px}
+.ghc form a,.ghc p a{text-decoration:underline;text-underline-offset:4px;color:#68162c}
+.ghc label{display:block;margin-top:18px;font-size:14px;font-weight:600}
+.ghc input{display:block;width:100%;padding:12px;font:16px system-ui;border:1px solid #cebfba;margin-top:6px;border-radius:4px}
+.ghc form button{width:100%;margin:24px 0 18px}
+.ghc-account{grid-template-columns:310px 1fr;max-width:1220px}
+.ghc aside{padding:36px 24px;background:#f1e9df}
+.ghc nav a{padding:14px;border-radius:4px}
+.ghc nav a[aria-current],.ghc nav a:hover{color:white;background:#591428}
+.ghc-row,.ghc summary{justify-content:space-between;padding:17px 0;border-bottom:1px solid #ebdfd9;overflow-wrap:anywhere}
+.ghc-row strong{text-align:right;max-width:64%;white-space:pre-wrap}
+.ghc summary{cursor:pointer;color:#621127}.ghc-bill{padding:22px;background:#faf8f5}
+.ghc [role=alert]{color:#a2152c}
+@media(max-width:800px){
+.ghc-login,.ghc-account{grid-template-columns:100%;margin-top:18px}.ghc-art{padding:22px;background-position:center 45%}.ghc-art h2{display:none}
+.ghc aside{padding:18px}.ghc aside h2{font-size:25px;margin:5px 0 14px}
+.ghc nav{display:flex;overflow-x:auto;white-space:nowrap;font-size:14px}
+.ghc header{font-size:13px;height:68px}.ghc header a:first-child{font-size:17px}.ghc header button{padding:9px}.ghc header svg{display:none}
+.ghc-row{font-size:14px}.ghc-highlight{padding:19px}.ghc-highlight h2{font-size:23px}
+}
+@media print{
+.ghc header,.ghc aside,.ghc article>h1,.ghc button,.ghc summary,.ghc details:not(.ghc-print){display:none}
+.ghc,.ghc-account,.ghc article,.ghc-bill{display:block;background:white;box-shadow:none;padding:0;margin:0}
+}
+@media(max-width:800px){
+.ghc nav{display:grid;grid-template-columns:1fr 1fr;gap:3px;white-space:normal}
+.ghc nav a{font-size:13px;line-height:1.25;padding:9px 5px;gap:6px}
+.ghc nav svg{flex-shrink:0;width:15px}
+}

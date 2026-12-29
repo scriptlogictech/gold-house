@@ -1,0 +1,82 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+process.env.JWT_SECRET="test-only-secret-not-for-deployment-123456789";
+const jwt=require("jsonwebtoken");
+const app=require("../src/app");
+const User=require("../models/User");
+const Account=require("../models/CustomerAccount");
+const Customer=require("../models/Customer");
+const Invoice=require("../models/Invoice");
+const Product=require("../models/Product");
+const Family=require("../models/Family");
+const {Reward,Membership,Referral}=require("../models/CrmRecords");
+
+test("Customer portal with in-memory model doubles",async t=>{
+  const server=app.listen(0,"127.0.0.1");
+  await new Promise(resolve=>server.once("listening",resolve));
+  t.after(()=>server.close());
+  const base="http://127.0.0.1:"+server.address().port+"/api/v1";
+  async function call(path,cookie="",body){
+    const r=await fetch(base+path,{method:body?"POST":"GET",headers:{cookie,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    return {status:r.status,data:await r.json(),cookie:r.headers.get("set-cookie")?.split(";")[0]};
+  }
+  const rows=[];
+  const matches=query=>rows.find(a=>Object.entries(query).every(([k,v])=>v?.$gt?a[k]>v.$gt:a[k]===v));
+  function update(q,u,opt={}){
+    let a=matches(q);
+    if(!a&&opt.upsert){a={...q,...u.$setOnInsert,_id:rows.length,wishlist:[]};rows.push(a);}
+    if(!a)return null;
+    Object.assign(a,u.$set);
+    for(const key in u.$unset)delete a[key];
+    if(u.$addToSet)a.wishlist.push(...u.$addToSet.wishlist.$each);
+    if(u.$pull)a.wishlist=a.wishlist.filter(x=>!u.$pull.wishlist.$in.includes(x));
+    return a;
+  }
+  const mock=(model,method,fn)=>t.mock.method(model,method,fn);
+  const query=value=>({sort(){return this},lean:async()=>value});
+  mock(Account,"findOne",matches);mock(Account,"findOneAndUpdate",update);mock(Account,"updateOne",update);
+  mock(User,"findById",async role=>({role,status:"active"}));
+  let active=true;
+  mock(Customer,"findOne",q=>query(active?{_id:q._id,name:q._id}:null));
+  mock(Invoice,"find",q=>query([{invoiceNumber:q.customer}]));
+  mock(Membership,"findOne",q=>query({plan:q.customerId}));
+  mock(Reward,"find",q=>query([{type:"Earned",points:q.customerId==="A"?100:200},{type:"Redeemed",points:25}]));
+  mock(Referral,"find",q=>query([{status:"Rewarded",points:20},{status:"Pending",points:100}]));
+  mock(Family,"find",q=>query([{name:"Family",headId:q.$or[0].headId,memberIds:["A","B"]}]));
+  mock(Product,"distinct",(_,q)=>q.isActive&&q.showOnWebsite&&!q.isDeleted?q.slug.$in:[]);
+  mock(Product,"find",q=>query(q._id.$in.map(slug=>({_id:slug,slug}))));
+  const auth=role=>"goldhouse_token="+jwt.sign({userId:role},process.env.JWT_SECRET);
+  const invite="/portal/invite/A";
+  assert.equal((await call(invite,"",{})).status,401);
+  assert.equal((await call(invite,auth("staff"),{})).status,403);
+  assert.equal((await call("/portal/me",auth("admin"))).status,401);
+  const a=(await call(invite,auth("admin"),{})).data;
+  const b=(await call("/portal/invite/B",auth("admin"),{})).data;
+  const password="my test password";
+  const activate=data=>call("/portal/activate","",{...data,password});
+  const first=await activate(a),second=await activate(b);
+  assert.equal(first.status,200);assert.equal(second.status,200);
+  assert.equal((await activate(a)).status,401);
+  assert.equal((await call("/customers",first.cookie)).status,401);
+  const me=(await call("/portal/me?customer=B",first.cookie)).data;
+  assert.equal(me.invoices[0].invoiceNumber,"A");
+  assert.equal(me.membership.plan,"A");assert.equal(me.balance,75);assert.equal(me.referralPoints,20);
+  assert.equal(me.families[0].count,2);assert.equal(me.families[0].memberIds,undefined);
+  assert.equal((await call("/portal/me",second.cookie)).data.balance,175);
+  const wish={slugs:["ring"],save:true,code:a.code};
+  assert.equal((await call("/portal/wishlist",second.cookie,wish)).status,400);
+  assert.equal((await call("/portal/wishlist",first.cookie,wish)).data.items.length,1);
+  assert.equal((await call("/portal/session",second.cookie)).data.items.length,0);
+  await call("/portal/logout",first.cookie,{});
+  assert.equal((await call("/portal/me",first.cookie)).status,401);
+  const login=pass=>call("/portal/login","",{code:a.code,password:pass});
+  assert.equal((await login("wrong password")).status,401);
+  const again=await login(password);
+  assert.equal((await call("/portal/session",again.cookie)).data.items.length,1);
+  active=false;
+  assert.equal((await call("/portal/me",again.cookie)).status,401);
+  active=true;
+  await call(invite,auth("admin"),{});
+  assert.equal((await call("/portal/me",again.cookie)).status,401);
+  assert.equal((await login(password)).status,401);
+});

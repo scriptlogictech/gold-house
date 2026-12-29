@@ -1,5 +1,6 @@
 
-import { useMemo, useState } from "react";
+import api from "../../services/crmApi";
+import { useMemo, useState, useEffect } from "react";
 import {
   Search,
   Plus,
@@ -49,6 +50,10 @@ const formatPoints = (points) =>
 export default function Referrals() {
   const {records:referrals, customers, loading:recordsLoading, error:recordsError, reload, save} = useRecords("referrals", true);
   const [saving, setSaving] = useState(false);
+  const [codes,setCodes]=useState({});
+  useEffect(()=>{
+    api.get("/portal/codes").then(({data})=>setCodes(Object.fromEntries(data.map(row=>[row.customer,row.code])))).catch(()=>setCodes({}));
+  },[]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortOrder, setSortOrder] = useState("newest");
@@ -636,7 +641,7 @@ export default function Referrals() {
                     <option value="">Select referring customer</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
-                        {customer.name} — {customer.phone}
+                        {codes[customer.id] ? codes[customer.id]+" · " : ""}{customer.name} — {customer.phone}
                       </option>
                     ))}
                   </select>

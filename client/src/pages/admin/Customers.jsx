@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PortalInvite from "./PortalInvite";
 import axios from "axios";
 import {
   ArrowLeft,
@@ -1195,6 +1196,7 @@ export default function Customers() {
               </div>
             </div>
 
+            <PortalInvite key={selectedCustomer.mongoId} customer={selectedCustomer}/>
             <div className="customers-form-actions">
               <button
                 type="button"

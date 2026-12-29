@@ -6,6 +6,7 @@ import {
   Routes,
 } from "react-router-dom";
 
+import Account from "./pages/public/Account";
 import Home from "./pages/public/Home";
 import Collections from "./pages/public/Collections";
 import ProductDetails from "./pages/public/ProductDetails";
@@ -45,6 +46,7 @@ function AppRoutes() {
         element={<Wishlist />}
       />
 
+      <Route path="/customer/:section?" element={<Account />} />
       {/* Staff login */}
       <Route path="/admin/login" element={<Login />} />
 
