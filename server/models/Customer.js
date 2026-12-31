@@ -52,7 +52,7 @@ const customerSchema = new mongoose.Schema(
 
     source: {
       type: String,
-      enum: ["manual", "billing_import"],
+      enum: ["manual", "billing_import", "website"],
       default: "manual",
     },
 

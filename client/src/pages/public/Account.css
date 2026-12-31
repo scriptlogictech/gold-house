@@ -40,3 +40,5 @@
 .ghc nav a{font-size:13px;line-height:1.25;padding:9px 5px;gap:6px}
 .ghc nav svg{flex-shrink:0;width:15px}
 }
+.ghc-links{display:grid;gap:10px;font-size:15px}
+.ghc .ghc-pending{padding:16px;background:#f7ede0;border-left:3px solid #8c5727;color:#592b25}

@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const schema = new mongoose.Schema({
   customer: {type:mongoose.Schema.Types.ObjectId, ref:"Customer", required:true, unique:true},
   code: {type:String, required:true, unique:true},
+  mobile: {type:String,unique:true,sparse:true,match:/^[6-9][0-9]{9}$/},
+  pending: {name:String,email:String},
   passwordHash: String,
   setupHash: String,
   setupUntil: Date,

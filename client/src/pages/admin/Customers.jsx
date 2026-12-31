@@ -99,6 +99,7 @@ function getPageNumbers(current, total) {
 function mapCustomer(customer) {
   return {
     mongoId: customer._id,
+    website: customer.source === "website",
     id:
       customer.externalCustomerId ||
       `GHC-${String(customer._id || "").slice(-6).toUpperCase()}`,
@@ -748,7 +749,7 @@ export default function Customers() {
                           <span>
                             <strong>{customer.name}</strong>
                             <small>
-                              {customer.email || "No email provided"}
+                              {customer.website ? "Website signup · " : ""}{customer.email || "No email provided"}
                             </small>
                           </span>
                         </button>
