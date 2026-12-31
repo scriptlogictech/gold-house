@@ -14,7 +14,6 @@ const cookie = "gh_customer";
 const options = {httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/api/v1/portal"};
 const hash = value => createHash("sha256").update(value).digest("hex");
 const lifetime = 7*86400000;
-const clean = text => typeof text==="string" ? text.trim().toUpperCase() : "";
 const fail = (res,status,message) => res.status(status).json({message});
 const active = id => Customer.findOne({_id:id,status:"active"},"name phone email city dateOfBirth createdAt").lean();
 const throttle = rateLimit({windowMs:15*60000,limit:20,message:{message:"Too many attempts. Try again in 15 minutes."}});
@@ -73,37 +72,77 @@ router.post("/register",throttle,async(req,res)=>{
   return issue(res,token,code);
 });
 
-// The showroom verifies the person before issuing or replacing credentials.
-router.post("/invite/:id",authMiddleware,requireRole("admin"),async(req,res)=>{
+const adminOnly=[authMiddleware,requireRole("admin")];
+function loginState(account,mobile){
+  if(!account?.passwordHash)return "create";
+  if(account.mobile && account.mobile!==mobile)return "changed";
+  return account.pending?.name?"pending":"verified";
+}
+async function adminCustomer(req,res,next){
   const person=await active(req.params.id);
-  if(!person) return fail(res,404,"Active customer required.");
+  if(!person)return fail(res,404,"Active customer required.");
   const mobile=normalize(person.phone);
-  if(!mobile) return fail(res,400,"Update the customer's Indian mobile number first.");
+  if(!mobile)return fail(res,400,"Update the customer's Indian mobile number first.");
+  const account=await Account.findOne({customer:person._id});
+  req.target={customer:person._id,mobile,account,state:loginState(account,mobile)};
+  next();
+}
+router.get("/access/:id",...adminOnly,adminCustomer,(req,res)=>{
+  const {mobile,state}=req.target;
+  res.json({mobile,state});
+});
+async function checkNumber(req,res,next){
+  const {customer,mobile}=req.target;
+  if(req.body?.mobile!==mobile)return fail(res,409,"Mobile number changed. Reopen the profile.");
+  const other=await Customer.exists({_id:{$ne:customer},phone:phonePattern(mobile)});
+  if(other)return fail(res,409,"Multiple customers share this number. Use a separate mobile number for each login.");
+  next();
+}
+// Approval must leave the customer's password, login session and wishlist untouched.
+router.post("/verify/:id",...adminOnly,adminCustomer,checkNumber,async(req,res)=>{
+  const {customer,mobile,account,state}=req.target;
+  if(state!=="pending")return fail(res,409,"This account is not awaiting verification.");
+  const saved=await Account.findOneAndUpdate(
+    {customer,mobile,passwordHash:account.passwordHash,"pending.name":account.pending.name},
+    {$unset:{pending:1,setupHash:1,setupUntil:1},$set:{verifiedAt:new Date(),verifiedBy:req.user._id}}
+  );
+  if(!saved)return fail(res,409,"Account changed. Reopen the profile.");
+  res.json({mobile,state:"verified"});
+});
+
+// This separate action is for creating a login or deliberately replacing a lost password.
+router.post("/password/:id",...adminOnly,adminCustomer,checkNumber,async(req,res)=>{
+  const {customer,mobile,account,state}=req.target;
+  const {password,action}=req.body;
+  if(action!==(state==="create"?"create":"reset"))return fail(res,409,"Check the login status and try again.");
+  if(!validPassword(password))return fail(res,400,passwordHint);
   await Account.init();
-  const other=await Customer.exists({_id:{$ne:person._id},phone:phonePattern(mobile)});
-  if(other) return fail(res,409,"Multiple customers share this number. Use a separate mobile number for each login.");
-  const setup=randomBytes(8).toString("hex").toUpperCase();
-  const account=await Account.findOneAndUpdate({customer:person._id},{
+  const passwordHash=await bcrypt.hash(password,12);
+  const filter={customer};
+  if(account)filter._id=account._id;
+  filter.passwordHash=account?.passwordHash||{$exists:false};
+  const saved=await Account.findOneAndUpdate(filter,{
     $setOnInsert:{code:newCode()},
-    $set:{mobile,setupHash:hash(setup),setupUntil:new Date(Date.now()+86400000)},
-    $unset:{passwordHash:1,sessionHash:1,sessionUntil:1}
-  },{upsert:true,new:true});
-  res.json({mobile,code:account.code,setup});
+    $set:{mobile,passwordHash,verifiedAt:new Date(),verifiedBy:req.user._id},
+    $unset:{sessionHash:1,sessionUntil:1,pending:1,setupHash:1,setupUntil:1}
+  },{upsert:!account,new:true});
+  if(!saved)return fail(res,409,"Account changed. Reopen the profile.");
+  res.json({mobile,state:"verified"});
 });
 router.get("/codes",authMiddleware,requireRole("admin","staff"),async(req,res)=>{
   res.json(await Account.find({passwordHash:{$exists:true},"pending.name":{$exists:false}},"customer code -_id").lean());
 });
 
-async function signIn(req,res,setupMode){
+async function signIn(req,res){
   const mobile=normalize(req.body?.mobile);
   const password=req.body?.password;
-  const denied=()=>fail(res,401,"Check your mobile number and password or contact the showroom for a new setup code.");
+  const denied=()=>fail(res,401,"Check your mobile number and password or contact the showroom for help.");
   if(!validPassword(password))return fail(res,400,passwordHint);
   if(!mobile)return fail(res,400,"Enter a valid 10-digit Indian mobile number.");
   const query={mobile};
   let account=await Account.findOne(query);
   if(!account){
-    // Upgrade a previous ID-based login only after its password or setup code is verified.
+    // Upgrade a previous ID-based login only after its password is verified.
     const people=await Customer.find({phone:phonePattern(mobile)},"_id").limit(2).lean();
     if(people.length!==1)return denied();
     delete query.mobile;
@@ -114,23 +153,13 @@ async function signIn(req,res,setupMode){
   if(!account || normalize((await active(account.customer))?.phone)!==mobile)return denied();
   const token=randomBytes(32).toString("hex");
   const changes={mobile,...sessionFields(token)};
-  const unset={setupHash:1,setupUntil:1};
-  if(setupMode){
-    query.setupHash=hash(clean(req.body.setup));
-    if(account.setupHash!==query.setupHash || !(account.setupUntil>new Date()))return denied();
-    changes.passwordHash=await bcrypt.hash(password,12);
-    query.setupUntil={$gt:new Date()};
-    unset.pending=1;
-  }else{
-    if(!account.passwordHash || !await bcrypt.compare(password,account.passwordHash)) return denied();
-    query.passwordHash=account.passwordHash;
-  }
-  const updated=await Account.findOneAndUpdate(query,{$set:changes,$unset:unset});
+  if(!account.passwordHash || !await bcrypt.compare(password,account.passwordHash)) return denied();
+  query.passwordHash=account.passwordHash;
+  const updated=await Account.findOneAndUpdate(query,{$set:changes});
   if(!updated)return denied();
   return issue(res,token,account.code);
 }
-router.post("/activate",throttle,(req,res)=>signIn(req,res,true));
-router.post("/login",throttle,(req,res)=>signIn(req,res,false));
+router.post("/login",throttle,signIn);
 router.post("/logout",async(req,res)=>{
   if(req.cookies[cookie]) await Account.updateOne({sessionHash:hash(req.cookies[cookie])},{$unset:{sessionHash:1,sessionUntil:1}});
   res.clearCookie(cookie,options).json({success:true});

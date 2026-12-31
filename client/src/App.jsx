@@ -46,6 +46,7 @@ function AppRoutes() {
         element={<Wishlist />}
       />
 
+      <Route path="/customer/activate" element={<Navigate to="/customer/login" replace />} />
       <Route path="/customer/:section?" element={<Account />} />
       {/* Staff login */}
       <Route path="/admin/login" element={<Login />} />

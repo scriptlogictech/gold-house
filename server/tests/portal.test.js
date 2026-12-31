@@ -21,7 +21,7 @@ test("Customer portal with in-memory model doubles",async t=>{
     return {status:r.status,data:await r.json(),cookie:r.headers.get("set-cookie")?.split(";")[0]};
   }
   const rows=[];
-  const matches=query=>rows.find(a=>Object.entries(query).every(([k,v])=>v?.$gt?a[k]>v.$gt:v?.$exists===false?a[k]===undefined:a[k]===v));
+  const matches=query=>rows.find(a=>Object.entries(query).every(([k,v])=>k==="pending.name"?a.pending?.name===v:v?.$gt?a[k]>v.$gt:v?.$exists===false?a[k]===undefined:a[k]===v));
   function update(q,u,opt={}){
     let a=matches(q);
     if(!a&&opt.upsert){a={...q,...u.$setOnInsert,_id:rows.length,wishlist:[]};rows.push(a);}
@@ -55,24 +55,25 @@ test("Customer portal with in-memory model doubles",async t=>{
   mock(Product,"distinct",(_,q)=>q.isActive&&q.showOnWebsite&&!q.isDeleted?q.slug.$in:[]);
   mock(Product,"find",q=>query(q._id.$in.map(slug=>({_id:slug,slug}))));
   const auth=role=>"goldhouse_token="+jwt.sign({userId:role},process.env.JWT_SECRET);
-  const invite="/portal/invite/A";
-  assert.equal((await call(invite,"",{})).status,401);
-  assert.equal((await call(invite,auth("staff"),{})).status,403);
-  assert.equal((await call("/portal/me",auth("admin"))).status,401);
-  const a=(await call(invite,auth("admin"),{})).data;
-  const b=(await call("/portal/invite/B",auth("admin"),{})).data;
+  const admin=auth("admin");
   const password="my test password";
-  const activate=data=>call("/portal/activate","",{...data,password});
-  const first=await activate(a),second=await activate(b);
+  const a={mobile:"9876543210",password},b={mobile:phones.B,password};
+  const path="/portal/password/A";
+  assert.equal((await call(path,"",{})).status,401);
+  assert.equal((await call(path,auth("staff"),{})).status,403);
+  assert.equal((await call("/portal/me",admin)).status,401);
+  assert.equal((await call(path,admin,{...a,action:"create"})).status,200);
+  assert.equal((await call("/portal/password/B",admin,{...b,action:"create"})).status,200);
+  const first=await call("/portal/login","",a),second=await call("/portal/login","",b);
   assert.equal(first.status,200);assert.equal(second.status,200);
-  assert.equal((await activate(a)).status,401);
+  assert.equal((await call("/portal/activate","",a)).status,401);
   assert.equal((await call("/customers",first.cookie)).status,401);
   const me=(await call("/portal/me?customer=B",first.cookie)).data;
   assert.equal(me.invoices[0].invoiceNumber,"A");
   assert.equal(me.membership.plan,"A");assert.equal(me.balance,75);assert.equal(me.referralPoints,20);
   assert.equal(me.families[0].count,2);assert.equal(me.families[0].memberIds,undefined);
   assert.equal((await call("/portal/me",second.cookie)).data.balance,175);
-  const wish={slugs:["ring"],save:true,code:a.code};
+  const wish={slugs:["ring"],save:true,code:first.data.code};
   assert.equal((await call("/portal/wishlist",second.cookie,wish)).status,400);
   assert.equal((await call("/portal/wishlist",first.cookie,wish)).data.items.length,1);
   assert.equal((await call("/portal/session",second.cookie)).data.items.length,0);
@@ -85,7 +86,7 @@ test("Customer portal with in-memory model doubles",async t=>{
   active=false;
   assert.equal((await call("/portal/me",again.cookie)).status,401);
   active=true;
-  await call(invite,auth("admin"),{});
+  assert.equal((await call(path,admin,{mobile:a.mobile,password:"different password",action:"reset"})).status,200);
   assert.equal((await call("/portal/me",again.cookie)).status,401);
   assert.equal((await login(password)).status,401);
 
@@ -102,10 +103,20 @@ test("Customer portal with in-memory model doubles",async t=>{
   assert.equal(pending.invoices,undefined);
   const returning=await call("/portal/login","",{mobile:"7896543210",password});
   assert.equal(returning.status,200);
-  const c=(await call("/portal/invite/C",auth("admin"),{})).data;
-  assert.equal((await call("/portal/me",returning.cookie)).status,401);
-  const verified=await activate(c);
-  assert.equal((await call("/portal/me",verified.cookie)).data.invoices[0].invoiceNumber,"C");
+  const verify="/portal/verify/C",mobile=phones.C;
+  assert.equal((await call("/portal/access/C",admin)).data.state,"pending");
+  assert.equal((await call(verify,auth("staff"),{mobile})).status,403);
+  assert.equal((await call(verify,returning.cookie,{mobile})).status,401);
+  assert.equal((await call(verify,admin,{mobile:phones.B})).status,409);
+  const before=rows.find(x=>x.customer==="C").passwordHash;
+  await call("/portal/wishlist",returning.cookie,{...wish,code:returning.data.code});
+  assert.equal((await call(verify,admin,{mobile})).status,200);
+  assert.equal((await call(verify,admin,{mobile})).status,409);
+  assert.equal((await call("/portal/access/C",admin)).data.state,"verified");
+  assert.equal(rows.find(x=>x.customer==="C").passwordHash,before);
+  assert.equal((await call("/portal/me",returning.cookie)).data.invoices[0].invoiceNumber,"C");
+  assert.equal((await call("/portal/session",returning.cookie)).data.items.length,1);
+  assert.equal((await call("/portal/login","",{mobile,password})).status,200);
   // An older ID-based login is migrated only after password verification.
   const old=rows.find(row=>row.customer==="B");
   delete old.mobile;
@@ -113,5 +124,5 @@ test("Customer portal with in-memory model doubles",async t=>{
   assert.equal(legacy.status,200);assert.equal(old.mobile,phones.B);
   phones.B="9876543210";
   assert.equal((await call("/portal/me",legacy.cookie)).status,401);
-  assert.equal((await call(invite,auth("admin"),{})).status,409);
+  assert.equal((await call(path,admin,{mobile:a.mobile})).status,409);
 });
