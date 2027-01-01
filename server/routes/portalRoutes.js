@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const {randomBytes, createHash} = require("node:crypto");
+const {randomBytes} = require("node:crypto");
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const {authMiddleware,requireRole} = require("../middleware/authMiddleware");
@@ -10,10 +10,8 @@ const Invoice = require("../models/Invoice");
 const Family = require("../models/Family");
 const {Reward,Referral,Membership} = require("../models/CrmRecords");
 
-const cookie = "gh_customer";
-const options = {httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/api/v1/portal"};
-const hash = value => createHash("sha256").update(value).digest("hex");
-const lifetime = 7*86400000;
+const {cookie,options,hash,normalize,phonePattern,sessionFields,issue}=require("../services/customerSession");
+const User=require("../models/User");
 const fail = (res,status,message) => res.status(status).json({message});
 const active = id => Customer.findOne({_id:id,status:"active"},"name phone email city dateOfBirth createdAt").lean();
 const throttle = rateLimit({windowMs:15*60000,limit:20,message:{message:"Too many attempts. Try again in 15 minutes."}});
@@ -25,23 +23,10 @@ router.use((req,res,next)=>{
 
 const mongoose = require("mongoose");
 const {z} = require("zod");
-function normalize(input){
-  if(typeof input!=="string") return "";
-  const digits=input.replace(/[\s().-]/g,"").replace(/^(?:\+?91|0)(?=[6-9]\d{9}$)/,"");
-  return /^[6-9]\d{9}$/.test(digits)?digits:"";
-}
-// Match older CRM numbers stored with spaces, country codes or punctuation.
-function phonePattern(mobile){
-  const sep="[^0-9]*";
-  return new RegExp("^"+sep+"(?:9"+sep+"1"+sep+"|0"+sep+")?"+mobile.split("").join(sep)+sep+"$");
-}
 const validPassword=p=>typeof p==="string" && p.trim().length>=10 && Buffer.byteLength(p)<=72;
 const passwordHint="Use at least 10 characters and at most 72 bytes for your password.";
-const conflict="This number needs showroom assistance. Sign in if you already have an account, or contact the showroom.";
+const conflict="This mobile number or email is already in use. Sign in if you already have an account, or contact the showroom.";
 const newCode=()=>"GH-"+randomBytes(5).toString("hex").toUpperCase();
-const sessionFields=token=>({sessionHash:hash(token),sessionUntil:new Date(Date.now()+lifetime)});
-const issue=(res,token,code)=>res.cookie(cookie,token,{...options,maxAge:lifetime}).json({code});
-
 router.post("/register",throttle,async(req,res)=>{
   const mobile=normalize(req.body?.mobile);
   const {name,email,password}=req.body||{};
@@ -56,7 +41,10 @@ router.post("/register",throttle,async(req,res)=>{
   try{
     await Account.init();
     await mongoose.connection.transaction(async session=>{
-      if(await Customer.exists({phone:phonePattern(mobile)}).session(session) ||
+      const contacts=[{phone:phonePattern(mobile)}];
+      if(person.email)contacts.push({email:person.email});
+      if(await User.exists({$or:contacts}).session(session) ||
+         await Customer.exists({$or:contacts}).session(session) ||
          await Account.exists({mobile}).session(session)){
         throw Object.assign(new Error(conflict),{status:409});
       }
@@ -94,6 +82,7 @@ router.get("/access/:id",...adminOnly,adminCustomer,(req,res)=>{
 async function checkNumber(req,res,next){
   const {customer,mobile}=req.target;
   if(req.body?.mobile!==mobile)return fail(res,409,"Mobile number changed. Reopen the profile.");
+  if(await User.exists({phone:phonePattern(mobile)}))return fail(res,409,"This mobile is linked to a staff login. Use a different number.");
   const other=await Customer.exists({_id:{$ne:customer},phone:phonePattern(mobile)});
   if(other)return fail(res,409,"Multiple customers share this number. Use a separate mobile number for each login.");
   next();
@@ -133,33 +122,8 @@ router.get("/codes",authMiddleware,requireRole("admin","staff"),async(req,res)=>
   res.json(await Account.find({passwordHash:{$exists:true},"pending.name":{$exists:false}},"customer code -_id").lean());
 });
 
-async function signIn(req,res){
-  const mobile=normalize(req.body?.mobile);
-  const password=req.body?.password;
-  const denied=()=>fail(res,401,"Check your mobile number and password or contact the showroom for help.");
-  if(!validPassword(password))return fail(res,400,passwordHint);
-  if(!mobile)return fail(res,400,"Enter a valid 10-digit Indian mobile number.");
-  const query={mobile};
-  let account=await Account.findOne(query);
-  if(!account){
-    // Upgrade a previous ID-based login only after its password is verified.
-    const people=await Customer.find({phone:phonePattern(mobile)},"_id").limit(2).lean();
-    if(people.length!==1)return denied();
-    delete query.mobile;
-    query.customer=people[0]._id;
-    query.mobile={$exists:false};
-    account=await Account.findOne(query);
-  }
-  if(!account || normalize((await active(account.customer))?.phone)!==mobile)return denied();
-  const token=randomBytes(32).toString("hex");
-  const changes={mobile,...sessionFields(token)};
-  if(!account.passwordHash || !await bcrypt.compare(password,account.passwordHash)) return denied();
-  query.passwordHash=account.passwordHash;
-  const updated=await Account.findOneAndUpdate(query,{$set:changes});
-  if(!updated)return denied();
-  return issue(res,token,account.code);
-}
-router.post("/login",throttle,signIn);
+// Backwards compatible URL, same resolver and rate limiter.
+router.post("/login",require("./authRoutes").loginLimiter,require("../controllers/authController").login);
 router.post("/logout",async(req,res)=>{
   if(req.cookies[cookie]) await Account.updateOne({sessionHash:hash(req.cookies[cookie])},{$unset:{sessionHash:1,sessionUntil:1}});
   res.clearCookie(cookie,options).json({success:true});

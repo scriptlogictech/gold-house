@@ -6,3 +6,13 @@
 .wishlist-save{display:inline-flex;gap:8px;align-items:center;border:1px solid #b89a80;background:transparent;color:#681f30;border-radius:4px;padding:9px 12px;cursor:pointer;margin-top:12px}
 .wishlist-save:hover,.wishlist-save[aria-pressed=true]{background:#f4e5df}
 .wishlist-nav{display:inline-flex;align-items:center;gap:7px;color:inherit}
+.wishlist-heading{color:#20201e}
+.wishlist-heading em{color:#3024b9}
+.wish-options{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:18px 0;border-block:1px solid #e9e6e0;margin-bottom:24px}
+.wish-options button{border:1px solid #e9e6e0;padding:10px 14px;cursor:pointer;transition:background .2s}
+.wish-options button[aria-pressed=true],.wish-options button:hover{background:#20201e;color:white}
+.wish-options span{margin-left:auto;font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+.wish-gallery article{animation:wish-appear .35s ease both}
+@keyframes wish-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}

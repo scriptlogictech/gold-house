@@ -28,7 +28,7 @@ import Notifications from "./pages/admin/Notifications";
 import Reports from "./pages/admin/Reports";
 import Staff from "./pages/admin/Staff";
 import Products from "./pages/admin/Products";
-import Login from "./pages/admin/Login";
+
 
 import { AuthProvider } from "./context/AuthContext";
 
@@ -46,10 +46,12 @@ function AppRoutes() {
         element={<Wishlist />}
       />
 
-      <Route path="/customer/activate" element={<Navigate to="/customer/login" replace />} />
+      <Route path="/login" element={<Account loginPage />} />
+      {["/admin/login","/customer/login","/customer/activate"].map(path=>
+        <Route key={path} path={path} element={<Navigate to="/login" replace />} />
+      )}
       <Route path="/customer/:section?" element={<Account />} />
-      {/* Staff login */}
-      <Route path="/admin/login" element={<Login />} />
+
 
       {/* All authenticated CRM routes */}
       <Route element={<ProtectedRoute />}>

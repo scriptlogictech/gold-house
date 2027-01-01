@@ -41,9 +41,19 @@ test("Customer portal with in-memory model doubles",async t=>{
   mock(Account,"init",async()=>{});
   mock(require("mongoose").connection,"transaction",async fn=>fn({}));
   mock(Customer,"findOne",q=>query(active?{_id:q._id,name:q._id,phone:phones[q._id]}:null));
-  const matching=q=>Object.keys(phones).filter(id=>id!==q._id?.$ne&&q.phone.test(phones[id]));
+  const emails={A:"customer@example.org"};
+  const staff=[
+    {role:"admin",phone:"7712345678",email:"admin@example.org"},
+    {role:"staff",phone:"8812345678",email:"staff@example.org"}
+  ].map(u=>({...u,status:"active",_id:u.role,save:async()=>{},comparePassword:async p=>p==="my test password"}));
+  const same=(q,phone,email)=>q.$or?q.$or.some(x=>same(x,phone,email)):q.phone?q.phone.test(phone):q.email===email;
+  const employees=q=>staff.filter(u=>same(q,u.phone,u.email));
+  mock(User,"find",q=>({select:()=>({limit:async()=>employees(q)})}));
+  mock(User,"exists",q=>({session:async()=>employees(q).length,then:resolve=>resolve(employees(q).length)}));
+  const matching=q=>Object.keys(phones).filter(id=>id!==q._id?.$ne&&same(q,phones[id],emails[id]));
   mock(Customer,"exists",q=>({session:async()=>matching(q).length,then:resolve=>resolve(matching(q).length)}));
-  mock(Customer,"find",q=>({limit:()=>query(matching(q).map(_id=>({_id})))}));
+  mock(Customer,"find",q=>query(matching(q).map(_id=>({_id,phone:phones[_id],status:active?"active":"inactive"}))));
+  mock(Account,"find",q=>({limit:n=>rows.filter(r=>r.passwordHash&&q.customer.$in.includes(r.customer)).slice(0,n)}));
   mock(Account,"exists",q=>({session:async()=>matches(q)}));
   mock(Customer,"create",async ([c])=>{phones.C=c.phone;return [{...c,_id:"C"}]});
   mock(Account,"create",async ([a])=>{rows.push({...a,_id:rows.length,wishlist:[]});return [a]});
@@ -64,7 +74,25 @@ test("Customer portal with in-memory model doubles",async t=>{
   assert.equal((await call("/portal/me",admin)).status,401);
   assert.equal((await call(path,admin,{...a,action:"create"})).status,200);
   assert.equal((await call("/portal/password/B",admin,{...b,action:"create"})).status,200);
-  const first=await call("/portal/login","",a),second=await call("/portal/login","",b);
+  const unified=identifier=>call("/auth/login","",{identifier,password,role:"admin"});
+  for(const person of staff){
+    for(const id of [person.email.toUpperCase(),"+91 "+person.phone]){
+      const result=await unified(id);
+      assert.equal(result.data.role,person.role);
+      assert.match(result.cookie,/^goldhouse_token=/);
+      assert.equal((await call("/portal/me",result.cookie)).status,401);
+    }
+  }
+  assert.equal((await unified(" Customer@Example.org ")).data.role,"customer");
+  staff[1].phone=a.mobile;
+  assert.equal((await unified(a.mobile)).status,401);
+  staff[1].phone="8812345678";
+  staff[1].status="inactive";
+  assert.equal((await unified(staff[1].email)).status,401);
+  staff[1].status="active";
+  const first=await unified(a.mobile),second=await unified(b.mobile);
+  assert.equal(first.data.role,"customer");
+  assert.match(first.cookie,/^gh_customer=/);
   assert.equal(first.status,200);assert.equal(second.status,200);
   assert.equal((await call("/portal/activate","",a)).status,401);
   assert.equal((await call("/customers",first.cookie)).status,401);
@@ -94,6 +122,8 @@ test("Customer portal with in-memory model doubles",async t=>{
   assert.equal((await register({mobile:"123"})).status,400);
   assert.equal((await register({mobile:"9876543210"})).status,409);
   assert.equal((await register({mobile:"7896543210",email:"invalid"})).status,400);
+  assert.equal((await register({mobile:"7712345678"})).status,409);
+  assert.equal((await register({mobile:"7999999999",email:staff[0].email})).status,409);
   const signup=await register({mobile:"+91 78965 43210"});
   assert.equal(signup.status,200);
   assert.equal((await register({mobile:"07896543210"})).status,409);

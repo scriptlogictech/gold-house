@@ -132,6 +132,15 @@ async function saveStaff(req,res){
   if(user && String(user._id)===String(req.user._id) && (role!=="admin"||status!=="active")) fail("You cannot deactivate or demote your own administrator account.");
   if(!user&&!data.password)fail("A password of at least 12 characters is required.");
   const payload={name:data.name,email:data.email.toLowerCase(),phone:data.phone,role,jobRole:data.role,department:data.department,status,joined:data.joined};
+  const changed=[];
+  if(!user||user.email!==payload.email)changed.push({email:payload.email});
+  if(payload.phone && user?.phone!==payload.phone)changed.push({phone:require("../services/customerSession").phonePattern(payload.phone)});
+  if(changed.length){
+    const clash=await User.exists({$or:changed,...(user?{_id:{$ne:user._id}}:{})});
+    const linked=await Customer.find({$or:changed}).distinct("_id");
+    if(clash || (linked.length && await require("../models/CustomerAccount").exists({customer:{$in:linked}})))
+      fail("That email or mobile is already used by another login.",409);
+  }
   if(data.password)payload.password=data.password;
   if(user){user.set(payload);await user.save();}else{user=await User.create(payload);}
   send(res,staffView(user),req.params.id?200:201);

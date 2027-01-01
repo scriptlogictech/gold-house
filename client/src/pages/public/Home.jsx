@@ -207,7 +207,7 @@ export default function Home() {
           <a href="#contact" onClick={closeMenu}>
             Visit Us
           </a>
-          <Link to="/customer" onClick={closeMenu}>My account</Link>
+          <Link to="/login" onClick={closeMenu}>Sign in</Link>
         </nav>
 
         <div className="ed-header-actions">
@@ -778,7 +778,7 @@ export default function Home() {
 
             <div className="ed-footer-links">
               <Link to="/collections">Collections</Link>
-              <Link to="/customer">Customer login</Link>
+              <Link to="/login">My account</Link>
               <Link to="/wishlist">Wishlist</Link>
               <a href="#edit">The Edit</a>
               <Link to="/about">Our Story</Link>
@@ -845,8 +845,8 @@ export default function Home() {
 
           <span>MADE FOR YOUR MOMENTS.</span>
 
-          <Link to="/admin/login">
-            Staff Login <ArrowUpRight size={13} />
+          <Link to="/login">
+            Sign in <ArrowUpRight size={13} />
           </Link>
         </div>
       </footer>

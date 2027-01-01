@@ -15,6 +15,7 @@ const router = express.Router();
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
+  skipSuccessfulRequests: true,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
@@ -27,4 +28,10 @@ router.post("/login", loginLimiter, login);
 router.post("/logout", logout);
 router.get("/me", authMiddleware, getMe);
 
+router.get("/session",(req,res,next)=>{
+  res.set("Cache-Control","private, no-store");
+  if(!req.cookies?.goldhouse_token)return res.json({success:true,user:null});
+  return authMiddleware(req,res,next);
+},getMe);
 module.exports = router;
+module.exports.loginLimiter=loginLimiter;

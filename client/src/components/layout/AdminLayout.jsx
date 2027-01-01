@@ -87,7 +87,7 @@ export default function AdminLayout() {
 
       await logout();
 
-      navigate("/admin/login", { replace: true });
+      navigate("/login", { replace: true });
     } finally {
       setLoggingOut(false);
     }

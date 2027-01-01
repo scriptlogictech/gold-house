@@ -123,7 +123,7 @@ export default function Collections() {
           Back to Gold House
         </Link>
 
-        <Link to="/customer" className="wishlist-nav">My account</Link>
+        <Link to="/login" className="wishlist-nav">My account</Link>
         <Link to="/wishlist" className="wishlist-nav"><Heart size={17}/> Wishlist</Link>
         <span className="collections-brand-label">
           GOLD HOUSE DSS · DALSINGHSARAI
