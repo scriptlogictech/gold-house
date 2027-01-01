@@ -1,8 +1,8 @@
+import {editorialPhoto} from "./photoFallback";
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Clock,
@@ -89,20 +89,7 @@ export default function Contact() {
   return (
     <main className="gh-contact-page">
       {/* HEADER */}
-      <header className="gh-contact-header">
-        <Link to="/" className="gh-contact-back">
-          <ArrowLeft size={16} />
-          Back to homepage
-        </Link>
-
-        <Link to="/" className="gh-contact-brand">
-          GOLD HOUSE DSS
-        </Link>
-
-        <span className="gh-contact-location-label">
-          DALSINGHSARAI · BIHAR
-        </span>
-      </header>
+      
 
       {/* HERO SECTION */}
       <section className="gh-contact-hero">
@@ -134,6 +121,7 @@ export default function Contact() {
 
         <div className="gh-contact-hero-visual">
           <img
+            onError={e=>editorialPhoto(e)}
             src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=1200&q=85"
             alt="Jewellery styling inspiration"
           />

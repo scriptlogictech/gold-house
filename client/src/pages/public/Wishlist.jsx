@@ -1,6 +1,6 @@
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
-import {Heart,ArrowLeft,ArrowRight,Trash2} from "lucide-react";
+import {Heart,ArrowRight,Trash2} from "lucide-react";
 import {getPublicProductBySlug} from "../../services/productService";
 import useWishlist from "../../hooks/useWishlist";
 import "./Collections.css";
@@ -26,9 +26,7 @@ export default function Wishlist(){
   const chosen=categories.includes(category)?category:"";
   const visible=chosen?rows.filter(item=>item.category===chosen):rows;
   return <main className="collections-page">
-    <div className="collections-topbar">
-      <Link className="collections-back" to="/collections"><ArrowLeft size={16}/> Browse collections</Link><Link to="/">GOLD HOUSE DSS</Link>
-    </div>
+    
     <section className="wishlist-heading"><Heart size={28}/><h1>Your <em>wishlist.</em></h1><p>{code?"Saved to your customer account.":"Guest designs are saved on this device."} <Link to="/login"><u>{code?"My account":"Sign in"}</u></Link></p></section>
     <section className="wishlist-body">
     {code && guests.length>0 && <button className="wishlist-save" disabled={busy} onClick={merge}>Import guest designs from this device</button>}

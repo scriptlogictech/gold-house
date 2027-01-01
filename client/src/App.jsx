@@ -1,9 +1,12 @@
+import PublicNav from "./pages/public/PublicNav";
+import PublicMotion from "./pages/public/PublicMotion";
 
 import {
   BrowserRouter,
   Navigate,
   Route,
   Routes,
+  useLocation,
 } from "react-router-dom";
 
 import Account from "./pages/public/Account";
@@ -33,7 +36,12 @@ import Products from "./pages/admin/Products";
 import { AuthProvider } from "./context/AuthContext";
 
 function AppRoutes() {
+  const {pathname}=useLocation();
+  const publicPage=!pathname.startsWith("/admin") && (!pathname.startsWith("/customer") || pathname==="/customer/register");
   return (
+    <>
+    {publicPage && pathname!=="/" && <PublicNav/>}
+    {!pathname.startsWith("/admin") && <PublicMotion key={pathname}/>}
     <Routes>
       {/* Public jewellery website */}
       <Route path="/" element={<Home />} />
@@ -84,6 +92,7 @@ function AppRoutes() {
         element={<Navigate to="/" replace />}
       />
     </Routes>
+    </>
   );
 }
 

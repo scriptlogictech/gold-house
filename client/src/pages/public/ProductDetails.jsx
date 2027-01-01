@@ -1,8 +1,8 @@
+import {ArrowLeft} from "lucide-react";
 
 import { useEffect,useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -69,18 +69,7 @@ export default function ProductDetails() {
 
   return (
     <main className="pd-page">
-      <header className="pd-header">
-        <Link to="/collections" className="pd-back-link">
-          <ArrowLeft size={16} />
-          Back to collections
-        </Link>
-
-        <Link to="/" className="pd-brand">
-          GOLD HOUSE DSS
-        </Link>
-
-        <span className="pd-header-note">DALSINGHSARAI</span>
-      </header>
+      
 
       <nav className="pd-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>

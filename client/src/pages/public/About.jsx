@@ -1,3 +1,4 @@
+import {editorialPhoto} from "./photoFallback";
 
 import { Link } from "react-router-dom";
 import {
@@ -213,7 +214,7 @@ export default function About() {
               key={item.name}
             >
               <div className="about-collection-image-wrap">
-                <img src={item.image} alt={item.name} loading="lazy" />
+                <img src={item.image} onError={e=>editorialPhoto(e,item.name)} alt={item.name} loading="lazy" />
                 <span className="about-collection-arrow">
                   <ArrowUpRight size={19} />
                 </span>
@@ -251,6 +252,7 @@ export default function About() {
       <section className="about-visit">
         <div className="about-visit-image">
           <img
+            onError={e=>editorialPhoto(e)}
             src="https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1100&q=85"
             alt="Elegant jewellery displayed for inspiration"
             loading="lazy"

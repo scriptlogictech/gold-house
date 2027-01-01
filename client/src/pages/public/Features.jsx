@@ -1,3 +1,4 @@
+import Jewel from "./Jewel";
 import {Fragment,useState} from "react";
 import {Link} from "react-router-dom";
 import {ArrowUpRight,Copy,Share2,Heart,Receipt,Gift,Check,Users,Search} from "lucide-react";
@@ -9,6 +10,7 @@ const titles=["Gold","Diamond","Silver"];
 export function Gallery(){
   const [slide,setSlide]=useState(0);
   return <div className="ghc-art">
+    <Jewel kind="diamond"/>
     <img key={slide} src={photos[slide]} alt={titles[slide]+" jewellery"}/>
     <div><small>GOLD HOUSE DSS · 0{slide+1}</small>
       <h2>Your jewellery,<br/><em>your story.</em></h2>

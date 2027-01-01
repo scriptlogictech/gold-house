@@ -1,10 +1,12 @@
+import {editorialPhoto} from "./photoFallback";
+import Jewel from "./Jewel";
+import PublicNav from "./PublicNav";
 
 import { useEffect,useMemo, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  Menu,
   Search,
   X,
   MessageCircle,
@@ -130,7 +132,7 @@ function SectionLabel({ children, color = "orange" }) {
 // ---------------- HOMEPAGE ----------------
 
 export default function Home() {
-  const [menuOpen, setMenuOpen] = useState(false);
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [liveDesigns,setLiveDesigns]=useState([]);
@@ -153,10 +155,10 @@ export default function Home() {
     );
   }, [search,featuredDesigns]);
 
-  const closeMenu = () => setMenuOpen(false);
+
 
   const goToContact = () => {
-    closeMenu();
+
 
     document.getElementById("contact")?.scrollIntoView({
       behavior: "smooth",
@@ -175,42 +177,7 @@ export default function Home() {
 
       {/* NAVIGATION */}
 
-      <header className="ed-header">
-        <Link
-          to="/"
-          className="ed-logo-lockup"
-          aria-label="Gold House DSS homepage"
-          onClick={closeMenu}
-        >
-          <img
-            src="/images/GH_logo_transparentx.png"
-            alt="Gold House DSS logo"
-            className="ed-logo"
-          />
-        </Link>
-
-        <nav
-          className={`ed-nav ${menuOpen ? "ed-nav-open" : ""}`}
-        >
-          <a href="#collections" onClick={closeMenu}>
-            Collections
-          </a>
-
-          <a href="#edit" onClick={closeMenu}>
-            The Edit
-          </a>
-
-          <a href="#story" onClick={closeMenu}>
-            Our Story
-          </a>
-
-          <a href="#contact" onClick={closeMenu}>
-            Visit Us
-          </a>
-          <Link to="/login" onClick={closeMenu}>Sign in</Link>
-        </nav>
-
-        <div className="ed-header-actions">
+      <PublicNav>
           <button
             type="button"
             className="ed-search-toggle"
@@ -241,30 +208,7 @@ export default function Home() {
               <Search size={19} />
             )}
           </button>
-
-          <a href="#contact" className="ed-header-cta">
-            Let's Talk <ArrowUpRight size={16} />
-          </a>
-
-          <button
-            type="button"
-            className="ed-menu-toggle"
-            aria-label={
-              menuOpen ? "Close menu" : "Open menu"
-            }
-            aria-expanded={menuOpen}
-            onClick={() =>
-              setMenuOpen((previous) => !previous)
-            }
-          >
-            {menuOpen ? (
-              <X size={23} />
-            ) : (
-              <Menu size={23} />
-            )}
-          </button>
-        </div>
-      </header>
+      </PublicNav>
 
       {/* SEARCH */}
 
@@ -348,6 +292,7 @@ export default function Home() {
           </div>
 
           <div className="ed-hero-visual">
+            <Jewel kind="ring"/>
             <div className="ed-hero-photo">
               <img
                 src={Heroimg}
@@ -578,6 +523,7 @@ export default function Home() {
                 <div className="ed-design-photo">
                   <img
                     src={design.image}
+                    onError={design.slug?undefined:e=>editorialPhoto(e,({"02":"Silver","03":"Diamond"})[design.number])}
                     alt={design.name}
                     loading="lazy"
                   />

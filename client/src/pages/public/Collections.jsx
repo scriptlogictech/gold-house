@@ -1,10 +1,10 @@
+import {ArrowLeft} from "lucide-react";
 import collectionVideo from "../../assets/gh-video2.mp4";
 import { useEffect, useState, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Pause,
   Play,
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Search,
@@ -117,18 +117,7 @@ export default function Collections() {
 
   return (
     <main className="collections-page">
-      <div className="collections-topbar">
-        <Link to="/" className="collections-back">
-          <ArrowLeft size={16} />
-          Back to Gold House
-        </Link>
-
-        <Link to="/login" className="wishlist-nav">My account</Link>
-        <Link to="/wishlist" className="wishlist-nav"><Heart size={17}/> Wishlist</Link>
-        <span className="collections-brand-label">
-          GOLD HOUSE DSS · DALSINGHSARAI
-        </span>
-      </div>
+      
 
       <section className="collections-hero">
         <div className="collections-hero-copy">

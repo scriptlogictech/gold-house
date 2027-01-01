@@ -86,7 +86,7 @@ export function Content({section,data}){
       </div></details>}/>:<p>No invoices recorded yet. <Link to="/collections">Browse designs</Link></p>;
     case "points":return <><div className="ghc-highlight"><small>AVAILABLE BALANCE</small><h2>{balance.toLocaleString("en-IN")} points</h2></div>
       <Points rows={rewards} render={r=><Row key={r._id} label={date(r.date)+" · "+r.type}>{(r.type==="Redeemed"?"−":"+")+r.points}</Row>}/></>;
-    case "membership":return m?<><div className="ghc-highlight"><small>{m.status}</small><h2>{m.plan}</h2></div>
+    case "membership":return m?<><div className="ghc-highlight gh-member"><small>{m.status}</small><h2>{m.plan}</h2></div>
       <Benefits plan={m}/><Row label="Start date">{date(m.startDate)}</Row><Row label="Expiry date">{date(m.expiryDate)}</Row><Row label="Benefits">{m.benefits}</Row></>:<p>No membership is linked to this account.</p>;
     case "referrals":return <><div className="ghc-highlight"><small>YOUR REFERRAL CODE</small><h2>{code}</h2></div>
       <ShareCode code={code}/><p>Ask a friend to give this code at the showroom. Only points posted to your reward account count towards your balance.</p>
@@ -138,8 +138,8 @@ export default function Account({loginPage=false}){
     catch(e){setError(message(e));}
   }
   return <main className="ghc">
-    <header><Link to="/"><ArrowLeft size={17}/> Gold House</Link><Link to="/collections">Collections</Link>
-      {data&&!auth&&<button onClick={logout}><LogOut size={16}/> Sign out</button>}</header>
+    {!auth&&<header><Link to="/"><ArrowLeft size={17}/> Gold House</Link><Link to="/collections">Collections</Link>
+      {data&&!auth&&<button onClick={logout}><LogOut size={16}/> Sign out</button>}</header>}
     {error&&<p role="alert">{error} <button onClick={()=>location.reload()}>Retry</button></p>}
     {auth?<SignIn key={section} register={register}/>:data?
       <div className="ghc-dashboard">
